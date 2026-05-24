@@ -1,5 +1,5 @@
 import {
-  Sun, Zap, BookOpen, GraduationCap, Repeat, Folder, Wallet, FileText, Settings as SettingsIcon,
+  Sun, Zap, BookOpen, GraduationCap, Repeat, Folder, Wallet, FileText, Settings as SettingsIcon, Trash2,
 } from 'lucide-react';
 
 const TABS = [
@@ -11,6 +11,7 @@ const TABS = [
   { id: 'projects',  icon: Folder,         label: 'Projects' },
   { id: 'money',     icon: Wallet,         label: 'Money' },
   { id: 'notes',     icon: FileText,       label: 'Notes' },
+  { id: 'trash',     icon: Trash2,         label: 'Trash' },
   { id: 'settings',  icon: SettingsIcon,   label: 'Settings' },
 ];
 

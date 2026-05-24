@@ -18,6 +18,7 @@ import MoneyView from './views/MoneyView';
 import BooksView from './views/BooksView';
 import EducationView from './views/EducationView';
 import SettingsView from './views/SettingsView';
+import TrashView from './views/TrashView';
 
 export default function App() {
   // === Navigation ===
@@ -41,6 +42,7 @@ export default function App() {
   const [moneySettings, setMoneySettings] = useState({ currency: '$', salary: null, salaryDay: null, coolOffDays: 7 });
   const [focus, setFocus] = useState({ status: 'idle', startedAt: null, endTime: null, totalSeconds: 25 * 60, taskId: null, sessionsToday: 0, sessionDate: todayKey() });
   const [playlists, setPlaylists] = useState([]);
+  const [trash, setTrash] = useState([]);
 
   // === UI-only state ===
   const [openProjectId, setOpenProjectId] = useState(null);
@@ -76,12 +78,13 @@ export default function App() {
         // If granted, safeGet() will prefer disk; if not (or unsupported), it falls back to localStorage.
         await fs.tryRestore().catch(() => {});
 
-        const [t, h, n, f, tx, rc, wl, cat, ms, pr, bk, gl, t3, tb, bp, gp, pl] = await Promise.all([
+        const [t, h, n, f, tx, rc, wl, cat, ms, pr, bk, gl, t3, tb, bp, gp, pl, tr] = await Promise.all([
           safeGet(KEYS.tasks), safeGet(KEYS.habits), safeGet(KEYS.notes), safeGet(KEYS.focus),
           safeGet(KEYS.transactions), safeGet(KEYS.recurring), safeGet(KEYS.wishlist),
           safeGet(KEYS.categories), safeGet(KEYS.moneySettings), safeGet(KEYS.projects),
           safeGet(KEYS.books), safeGet(KEYS.goals), safeGet(KEYS.top3), safeGet(KEYS.timeBlocks),
           safeGet(KEYS.bookProgress), safeGet(KEYS.goalProgress), safeGet(KEYS.playlists),
+          safeGet(KEYS.trash),
         ]);
         if (cancelled) return;
         if (t) {
@@ -107,6 +110,12 @@ export default function App() {
         if (bp) setBookProgress(bp);
         if (gp) setGoalProgress(gp);
         if (pl) setPlaylists(pl);
+        if (tr) {
+          // Auto-purge any trash entries older than 7 days on load.
+          const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+          const cutoff = Date.now() - SEVEN_DAYS;
+          setTrash(tr.filter((e) => (e.deletedAt || 0) >= cutoff));
+        }
         if (ms) {
           const migrated = { ...ms };
           if (ms.monthlyBudget && !ms.salary) {
@@ -159,6 +168,23 @@ export default function App() {
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.bookProgress, bookProgress); }, [bookProgress]);
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.goalProgress, goalProgress); }, [goalProgress]);
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.playlists, playlists); }, [playlists]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.trash, trash); }, [trash]);
+
+  // Periodic trash cleanup — entries older than 7 days are purged. Runs on
+  // mount and then once an hour, so a tab left open across days still cleans up.
+  useEffect(() => {
+    const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+    const sweep = () => {
+      const cutoff = Date.now() - SEVEN_DAYS;
+      setTrash((prev) => {
+        const kept = prev.filter((e) => (e.deletedAt || 0) >= cutoff);
+        return kept.length === prev.length ? prev : kept;
+      });
+    };
+    sweep();
+    const i = setInterval(sweep, 60 * 60 * 1000); // hourly
+    return () => clearInterval(i);
+  }, []);
 
   // Prune dead refs from Top 3 whenever the underlying entities change.
   // A task/book/subgoal pinned to Top 3 that no longer exists would otherwise
@@ -243,7 +269,11 @@ export default function App() {
       }));
     }
   };
-  const deleteTask = (id) => setTasks((prev) => prev.filter((t) => t.id !== id));
+  const deleteTask = (id) => {
+    const task = tasks.find((t) => t.id === id);
+    if (task) moveToTrash('task', task);
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+  };
 
   // === Habit ops ===
   const addHabit = (name, purpose = '') => {
@@ -259,7 +289,11 @@ export default function App() {
       return { ...h, completions: c };
     }));
   };
-  const deleteHabit = (id) => setHabits((prev) => prev.filter((h) => h.id !== id));
+  const deleteHabit = (id) => {
+    const habit = habits.find((h) => h.id === id);
+    if (habit) moveToTrash('habit', habit);
+    setHabits((prev) => prev.filter((h) => h.id !== id));
+  };
   const addHabitAsTask = (habit) => {
     const existing = tasks.find((t) => t.fromHabitId === habit.id && t.status === 'today');
     if (existing) return;
@@ -281,7 +315,11 @@ export default function App() {
       const patch = typeof patchOrUpdater === 'function' ? patchOrUpdater(n) : patchOrUpdater;
       return { ...n, ...patch, updatedAt: Date.now() };
     }));
-  const deleteNote = (id) => setNotes((prev) => prev.filter((n) => n.id !== id));
+  const deleteNote = (id) => {
+    const note = notes.find((n) => n.id === id);
+    if (note) moveToTrash('note', note);
+    setNotes((prev) => prev.filter((n) => n.id !== id));
+  };
 
   // === Project ops ===
   const addProject = (name, description = '', emoji = '') => {
@@ -292,7 +330,11 @@ export default function App() {
   };
   const updateProject = (id, patch) => setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   const deleteProject = (id) => {
+    const project = projects.find((p) => p.id === id);
+    if (project) moveToTrash('project', project);
     setProjects((prev) => prev.filter((p) => p.id !== id));
+    // Side effect (preserved): unlink tasks from the deleted project. They stay
+    // in tasks; restoring the project doesn't auto-re-link them.
     setTasks((prev) => prev.map((t) => (t.projectId === id ? { ...t, projectId: null } : t)));
   };
 
@@ -303,7 +345,11 @@ export default function App() {
     setTransactions((prev) => [{ id: uid(), amount: num, note: (note || '').trim(), type, categoryId, source, date: new Date().toISOString() }, ...prev]);
   };
   const updateTransaction = (id, patch) => setTransactions((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
-  const deleteTransaction = (id) => setTransactions((prev) => prev.filter((t) => t.id !== id));
+  const deleteTransaction = (id) => {
+    const tx = transactions.find((t) => t.id === id);
+    if (tx) moveToTrash('transaction', tx);
+    setTransactions((prev) => prev.filter((t) => t.id !== id));
+  };
 
   const addRecurring = (name, amount, dayOfMonth, kind = 'bill') => {
     const num = parseFloat(amount);
@@ -316,7 +362,11 @@ export default function App() {
     setRecurring((prev) => [...prev, { id: uid(), name: name.trim(), amount: num, dayOfMonth: day, kind }]);
   };
   const updateRecurring = (id, patch) => setRecurring((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-  const deleteRecurring = (id) => setRecurring((prev) => prev.filter((r) => r.id !== id));
+  const deleteRecurring = (id) => {
+    const r = recurring.find((x) => x.id === id);
+    if (r) moveToTrash('recurring', r);
+    setRecurring((prev) => prev.filter((x) => x.id !== id));
+  };
 
   const addWishlist = (name, amount, notes) => {
     const num = parseFloat(amount);
@@ -324,7 +374,11 @@ export default function App() {
     setWishlist((prev) => [{ id: uid(), name: name.trim(), amount: num, notes: (notes || '').trim(), addedAt: Date.now() }, ...prev]);
   };
   const updateWishlist = (id, patch) => setWishlist((prev) => prev.map((w) => (w.id === id ? { ...w, ...patch } : w)));
-  const deleteWishlist = (id) => setWishlist((prev) => prev.filter((w) => w.id !== id));
+  const deleteWishlist = (id) => {
+    const w = wishlist.find((x) => x.id === id);
+    if (w) moveToTrash('wishlist', w);
+    setWishlist((prev) => prev.filter((x) => x.id !== id));
+  };
   const buyFromWishlist = (id) => {
     const item = wishlist.find((w) => w.id === id);
     if (!item) return;
@@ -339,7 +393,10 @@ export default function App() {
   };
   const updateCategory = (id, patch) => setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   const deleteCategory = (id) => {
+    const cat = categories.find((c) => c.id === id);
+    if (cat) moveToTrash('category', cat);
     setCategories((prev) => prev.filter((c) => c.id !== id));
+    // Side effect (preserved): unlink transactions from this category.
     setTransactions((prev) => prev.map((t) => (t.categoryId === id ? { ...t, categoryId: null } : t)));
   };
 
@@ -398,8 +455,10 @@ export default function App() {
   };
   const updateBook = (id, patch) => setBooks((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
   const deleteBook = (id) => {
+    const book = books.find((b) => b.id === id);
+    if (book) moveToTrash('book', book);
     setBooks((prev) => prev.filter((b) => b.id !== id));
-    // Also clean from top3
+    // Side effect (preserved): clean any Top 3 pin pointing at this book.
     setTop3((prev) => prev.filter((r) => !(r.kind === 'book' && r.id === id)));
   };
   const startReading = (id) =>
@@ -467,9 +526,10 @@ export default function App() {
   };
   const updateGoal = (id, patch) => setGoals((prev) => prev.map((g) => (g.id === id ? { ...g, ...patch } : g)));
   const deleteGoal = (id) => {
-    // Compute the doomed subgoal IDs from current state BEFORE we mutate,
-    // so the Top 3 cleanup uses fresh data even if multiple deletes race.
+    // Snapshot the goal (with its subgoals embedded) so restore from trash
+    // brings the whole tree back intact.
     const doomed = goals.find((g) => g.id === id);
+    if (doomed) moveToTrash('goal', doomed);
     const subIds = new Set((doomed?.subgoals || []).map((s) => s.id));
     setGoals((prev) => prev.filter((g) => g.id !== id));
     setTop3((prev) => prev.filter((r) => !(r.kind === 'subgoal' && subIds.has(r.id))));
@@ -487,6 +547,10 @@ export default function App() {
     }));
   };
   const deleteSubgoal = (goalId, subId) => {
+    // Snapshot the subgoal payload + its parent context for restore.
+    const parent = goals.find((g) => g.id === goalId);
+    const sub = parent?.subgoals?.find((s) => s.id === subId);
+    if (sub) moveToTrash('subgoal', sub, { goalId });
     setGoals((prev) => prev.map((g) => {
       if (g.id !== goalId) return g;
       return { ...g, subgoals: (g.subgoals || []).filter((s) => s.id !== subId) };
@@ -576,11 +640,85 @@ export default function App() {
     if (dump[KEYS.moneySettings]) setMoneySettings((m) => ({ ...m, ...dump[KEYS.moneySettings] }));
   };
 
+  // === Trash ops ===
+  // Every deletion in the app routes through moveToTrash so the user can
+  // restore for up to 7 days. The payload is the full original item.
+  const moveToTrash = (kind, payload, context) => {
+    if (!payload) return;
+    setTrash((prev) => [
+      { id: 'tr-' + uid(), kind, payload, context, deletedAt: Date.now() },
+      ...prev,
+    ]);
+  };
+
+  // Restore a trash entry to its original collection. For nested kinds
+  // (subgoals), uses entry.context to find the parent.
+  const restoreFromTrash = (trashId) => {
+    const entry = trash.find((e) => e.id === trashId);
+    if (!entry) return;
+    switch (entry.kind) {
+      case 'task':
+        setTasks((prev) => [entry.payload, ...prev]);
+        break;
+      case 'note':
+        setNotes((prev) => [entry.payload, ...prev]);
+        break;
+      case 'book':
+        setBooks((prev) => [entry.payload, ...prev]);
+        break;
+      case 'habit':
+        setHabits((prev) => [...prev, entry.payload]);
+        break;
+      case 'project':
+        setProjects((prev) => [...prev, entry.payload]);
+        break;
+      case 'goal':
+        setGoals((prev) => [entry.payload, ...prev]);
+        break;
+      case 'subgoal': {
+        const goalId = entry.context?.goalId;
+        if (!goalId) return; // can't restore without parent
+        setGoals((prev) => prev.map((g) => (
+          g.id === goalId
+            ? { ...g, subgoals: [...(g.subgoals || []), entry.payload] }
+            : g
+        )));
+        break;
+      }
+      case 'transaction':
+        setTransactions((prev) => [entry.payload, ...prev]);
+        break;
+      case 'recurring':
+        setRecurring((prev) => [...prev, entry.payload]);
+        break;
+      case 'wishlist':
+        setWishlist((prev) => [entry.payload, ...prev]);
+        break;
+      case 'category':
+        setCategories((prev) => [...prev, entry.payload]);
+        break;
+      case 'playlist':
+        setPlaylists((prev) => [...prev, entry.payload]);
+        break;
+      default:
+        console.warn('[trash] unknown kind on restore:', entry.kind);
+        return;
+    }
+    setTrash((prev) => prev.filter((e) => e.id !== trashId));
+  };
+
+  const purgeFromTrash = (trashId) => setTrash((prev) => prev.filter((e) => e.id !== trashId));
+  const emptyTrash = () => setTrash([]);
+
   // === Playlist ops ===
   const addPlaylist = (name) => {
     setPlaylists((prev) => [...prev, { id: uid(), name, tracks: [], createdAt: Date.now() }]);
   };
-  const deletePlaylist = (id) => setPlaylists((prev) => prev.filter((p) => p.id !== id));
+  const deletePlaylist = (id) => {
+    const p = playlists.find((x) => x.id === id);
+    if (p) moveToTrash('playlist', p);
+    setPlaylists((prev) => prev.filter((x) => x.id !== id));
+  };
   const addToPlaylist = (playlistId, track) => {
     setPlaylists((prev) => prev.map((p) => {
       if (p.id !== playlistId) return p;
@@ -729,6 +867,15 @@ export default function App() {
                 timeBlocks={timeBlocks}
                 setTimeBlocks={setTimeBlocks}
                 onReloadFromDisk={reloadFromDisk}
+              />
+            )}
+            {tab === 'trash' && (
+              <TrashView
+                trash={trash}
+                goals={goals}
+                restoreFromTrash={restoreFromTrash}
+                purgeFromTrash={purgeFromTrash}
+                emptyTrash={emptyTrash}
               />
             )}
           </div>

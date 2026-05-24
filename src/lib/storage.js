@@ -24,6 +24,13 @@ export const KEYS = {
   bookProgress:  'adhd-os:book-progress',  // { [yyyy-mm-dd]: { [bookId]: pagesRead } }
   goalProgress:  'adhd-os:goal-progress',  // { [yyyy-mm-dd]: { [subgoalId]: true } }
   playlists:     'adhd-os:playlists',
+  trash:         'adhd-os:trash',
+  // Trash entries: { id, kind, payload, context?, deletedAt }
+  // Where kind ∈ task | note | book | habit | project | goal | subgoal |
+  //              transaction | recurring | wishlist | category | playlist.
+  // payload is the full original item so restore can re-insert it intact.
+  // context only used by nested kinds (e.g. subgoal carries its goalId).
+  // Auto-purged after 7 days.
 };
 
 export const DEFAULT_TIME_BLOCKS = [
