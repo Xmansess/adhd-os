@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Coffee, Square, Check, Play } from 'lucide-react';
+import { Coffee, Square, Check, Play, Timer } from 'lucide-react';
+import { getActualMinutes, fmtMins } from '../lib/estimate';
 
 export default function FocusView({ focus, now, todayTasks, tasks, startFocus, stopFocus, skipBreak, updateTask }) {
   const [duration, setDuration] = useState(25);
@@ -36,6 +37,17 @@ export default function FocusView({ focus, now, todayTasks, tasks, startFocus, s
             <div className="mt-5">
               <div className="eyebrow mb-1">working on</div>
               <div className="font-display italic text-[18px] text-ink">{pinnedTask.text}</div>
+              {(pinnedTask.estimatedMinutes || getActualMinutes(pinnedTask) > 0) && (
+                <div className="mt-2 font-mono text-[11px] text-ink-500 tabular-nums flex items-center justify-center gap-2">
+                  <Timer className="w-3 h-3" />
+                  {pinnedTask.estimatedMinutes && (
+                    <span>estimate: {fmtMins(pinnedTask.estimatedMinutes)}</span>
+                  )}
+                  {getActualMinutes(pinnedTask) > 0 && (
+                    <span>· logged so far: {fmtMins(getActualMinutes(pinnedTask))}</span>
+                  )}
+                </div>
+              )}
             </div>
           )}
           {isBreak && (

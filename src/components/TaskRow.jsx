@@ -1,5 +1,6 @@
-import { Check, Edit2, Clock, Trash2, Repeat, Star, FileText } from 'lucide-react';
+import { Check, Edit2, Clock, Trash2, Repeat, Star, FileText, Timer } from 'lucide-react';
 import { formatTimeShort } from '../lib/helpers';
+import { getActualMinutes, fmtMinsTight } from '../lib/estimate';
 import TaskEditor from './TaskEditor';
 
 // Pocket Notebook task row — journal-style line, not a heavy card.
@@ -19,6 +20,7 @@ export default function TaskRow({
   onMoveLater,
   notes = [],
   openNoteFromTask,
+  allTasks = [],
 }) {
   if (editing) {
     return (
@@ -26,6 +28,7 @@ export default function TaskRow({
         task={task}
         projects={projects}
         timeBlocks={timeBlocks}
+        allTasks={allTasks}
         onSave={onSaveEdit}
         onCancel={onCancelEdit}
         onDelete={onDelete}
@@ -35,6 +38,18 @@ export default function TaskRow({
   const project = task.projectId ? projects.find((p) => p.id === task.projectId) : null;
   const fromHabit = task.fromHabitId ? habits.find((h) => h.id === task.fromHabitId) : null;
   const linkedNote = task.noteId ? notes.find((n) => n.id === task.noteId) : null;
+
+  // Time-estimate badge state. Color reflects how the actual is tracking vs estimate.
+  const estimate = task.estimatedMinutes || null;
+  const actual = getActualMinutes(task);
+  const hasActual = actual > 0;
+  let estimateColor = 'text-ink-300';
+  if (estimate && hasActual) {
+    const ratio = actual / estimate;
+    if (ratio <= 1) estimateColor = 'text-emerald-700';
+    else if (ratio <= 1.5) estimateColor = 'text-amber-700';
+    else estimateColor = 'text-oxblood-500';
+  }
 
   return (
     <div className={`group py-2.5 px-2 flex items-start gap-3 transition border-b border-paper-300/60 ${highlight ? '' : ''}`}>
@@ -53,7 +68,7 @@ export default function TaskRow({
           )}
           <span>{task.text}</span>
         </div>
-        {(project || fromHabit || task.priority || linkedNote) && (
+        {(project || fromHabit || task.priority || linkedNote || estimate || hasActual) && (
           <div className="flex items-center gap-2 mt-1 font-display italic text-[12px] text-ink-300 flex-wrap">
             {project && <span className="flex items-center gap-1">{project.emoji} {project.name}</span>}
             {fromHabit && <span className="flex items-center gap-1"><Repeat className="w-2.5 h-2.5" /> habit</span>}
@@ -66,6 +81,17 @@ export default function TaskRow({
                 <FileText className="w-2.5 h-2.5" />
                 <span className="italic">{linkedNote.title || 'untitled note'}</span>
               </button>
+            )}
+            {(estimate || hasActual) && (
+              <span
+                className={`flex items-center gap-1 font-mono not-italic ${estimateColor}`}
+                title={estimate && hasActual ? `Estimated ${fmtMinsTight(estimate)}, focused ${fmtMinsTight(actual)} so far` : estimate ? `Estimated ${fmtMinsTight(estimate)}` : `Focused ${fmtMinsTight(actual)}`}
+              >
+                <Timer className="w-2.5 h-2.5" />
+                {estimate && hasActual && `${fmtMinsTight(actual)} / ${fmtMinsTight(estimate)}`}
+                {estimate && !hasActual && `~${fmtMinsTight(estimate)}`}
+                {!estimate && hasActual && fmtMinsTight(actual)}
+              </span>
             )}
             {task.priority && <span>· {task.priority}</span>}
           </div>

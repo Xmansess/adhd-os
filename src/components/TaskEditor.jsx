@@ -1,13 +1,26 @@
-import { useState } from 'react';
-import { CalendarClock, X, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { CalendarClock, X, Trash2, Timer } from 'lucide-react';
+import { getActualMinutes, getCalibration, fmtMins, realisticMinutes } from '../lib/estimate';
 
-export default function TaskEditor({ task, projects, timeBlocks = [], onSave, onCancel, onDelete, statusEditable = false }) {
+export default function TaskEditor({ task, projects, timeBlocks = [], allTasks = [], onSave, onCancel, onDelete, statusEditable = false }) {
   const [text, setText] = useState(task.text);
   const [scheduledTime, setScheduledTime] = useState(task.scheduledTime || '');
   const [projectId, setProjectId] = useState(task.projectId || null);
   const [priority, setPriority] = useState(task.priority || '');
   const [status, setStatus] = useState(task.status);
   const [blockId, setBlockId] = useState(task.blockId || '');
+  const [estimateStr, setEstimateStr] = useState(task.estimatedMinutes ? String(task.estimatedMinutes) : '');
+
+  // Calibration: prefer per-project if a project is selected and has enough history.
+  const globalCalib = useMemo(() => getCalibration(allTasks), [allTasks]);
+  const projectCalib = useMemo(
+    () => projectId ? getCalibration(allTasks, (t) => t.projectId === projectId) : null,
+    [allTasks, projectId],
+  );
+  const calib = projectCalib || globalCalib;
+
+  const estimateNum = estimateStr ? parseInt(estimateStr, 10) : null;
+  const actualMins = getActualMinutes(task);
 
   const save = () => {
     if (!text.trim()) return;
@@ -17,6 +30,7 @@ export default function TaskEditor({ task, projects, timeBlocks = [], onSave, on
       projectId,
       priority: priority || null,
       blockId: blockId || null,
+      estimatedMinutes: estimateNum && estimateNum > 0 ? estimateNum : null,
     };
     if (statusEditable) patch.status = status;
     onSave(patch);
@@ -48,6 +62,35 @@ export default function TaskEditor({ task, projects, timeBlocks = [], onSave, on
           <option value="high">High</option>
         </select>
       </div>
+
+      {/* Time estimate */}
+      <div>
+        <label className="eyebrow flex items-center gap-1 mb-1">
+          <Timer className="w-3 h-3" /> Time estimate (minutes)
+        </label>
+        <div className="flex items-center gap-2 flex-wrap">
+          <input
+            type="number" min="1" value={estimateStr}
+            onChange={(e) => setEstimateStr(e.target.value)}
+            placeholder="e.g. 30"
+            className="w-24 px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink text-sm font-mono tabular-nums"
+          />
+          {estimateNum && calib && calib.direction !== 'accurate' && (
+            <span className="font-display italic text-[11px] text-ink-300">
+              realistic ≈ <span className="text-oxblood-500">{fmtMins(realisticMinutes(estimateNum, calib))}</span>
+              <span className="text-ink-300/70 ml-1">
+                (your last {calib.count} {projectCalib ? 'project ' : ''}tasks ran {Math.round(calib.median * 100)}% of estimate)
+              </span>
+            </span>
+          )}
+          {actualMins > 0 && (
+            <span className="font-display italic text-[11px] text-ink-500">
+              actual so far: <span className="font-mono not-italic text-ink">{fmtMins(actualMins)}</span>
+            </span>
+          )}
+        </div>
+      </div>
+
       {timeBlocks.length > 0 && (
         <select value={blockId} onChange={(e) => setBlockId(e.target.value)} className={inputClass}>
           <option value="">Unassigned block</option>

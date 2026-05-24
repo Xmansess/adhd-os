@@ -165,7 +165,7 @@ function ProjectDetail({ project, tasks, onBack, editing, setEditing, updateProj
           {filtered.map((t) => {
             if (editingTaskId === t.id) {
               return (
-                <TaskEditor key={t.id} task={t} projects={allProjects} timeBlocks={timeBlocks} statusEditable
+                <TaskEditor key={t.id} task={t} projects={allProjects} timeBlocks={timeBlocks} allTasks={tasks} statusEditable
                   onSave={(patch) => { updateTask(t.id, patch); setEditingTaskId(null); }}
                   onCancel={() => setEditingTaskId(null)}
                   onDelete={() => { deleteTask(t.id); setEditingTaskId(null); }} />

@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import TaskRow from '../components/TaskRow';
 import { todayKey, currentTimeBlock } from '../lib/helpers';
+import { getCalibration, fmtMins, realisticMinutes, getActualMinutes } from '../lib/estimate';
 
 // One unified "today item" shape used for display + completion routing.
 function pickBlockForTask(task, blocks) {
@@ -35,6 +36,7 @@ export default function TodayView(props) {
 
   const [quickInput, setQuickInput] = useState('');
   const [quickBlockId, setQuickBlockId] = useState('');
+  const [quickEstimate, setQuickEstimate] = useState(null); // minutes or null
   const [editingTaskId, setEditingTaskId] = useState(null);
 
   // === Drag and drop state ===
@@ -50,9 +52,10 @@ export default function TodayView(props) {
 
   const handleAdd = (status = 'today', blockId = null) => {
     if (!quickInput.trim()) return;
-    addTask(quickInput, { status, blockId });
+    addTask(quickInput, { status, blockId, estimatedMinutes: quickEstimate });
     setQuickInput('');
     setQuickBlockId('');
+    setQuickEstimate(null);
   };
 
   const completeTask = (id) => updateTask(id, { status: 'done', completedAt: Date.now() });
@@ -134,30 +137,33 @@ export default function TodayView(props) {
           style={{ borderBottom: '1px dashed var(--pn-hairline)' }}
         />
         {quickInput.trim() && (
-          <div className="mt-3 flex items-center gap-3">
-            <select
-              value={quickBlockId}
-              onChange={(e) => setQuickBlockId(e.target.value)}
-              className="px-2 py-1 text-[12px] font-mono text-ink bg-transparent border border-paper-400 rounded-notebook outline-none"
-            >
-              <option value="">no block</option>
-              {timeBlocks.map((b) => (
-                <option key={b.id} value={b.id}>{b.label} · {b.start}–{b.end}</option>
-              ))}
-            </select>
-            <button
-              onClick={() => handleAdd('today', quickBlockId || null)}
-              className="px-3 py-1 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook text-[12px] font-display italic"
-            >
-              add to today
-            </button>
-            <button
-              onClick={() => handleAdd('later')}
-              className="text-ink-300 hover:text-ink text-[12px] font-display italic"
-              title="Save for later — won't appear today"
-            >
-              save for later
-            </button>
+          <div className="mt-3 space-y-2">
+            <EstimatePickerRow value={quickEstimate} onChange={setQuickEstimate} tasks={tasks} />
+            <div className="flex items-center gap-3 flex-wrap">
+              <select
+                value={quickBlockId}
+                onChange={(e) => setQuickBlockId(e.target.value)}
+                className="px-2 py-1 text-[12px] font-mono text-ink bg-transparent border border-paper-400 rounded-notebook outline-none"
+              >
+                <option value="">no block</option>
+                {timeBlocks.map((b) => (
+                  <option key={b.id} value={b.id}>{b.label} · {b.start}–{b.end}</option>
+                ))}
+              </select>
+              <button
+                onClick={() => handleAdd('today', quickBlockId || null)}
+                className="px-3 py-1 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook text-[12px] font-display italic"
+              >
+                add to today
+              </button>
+              <button
+                onClick={() => handleAdd('later')}
+                className="text-ink-300 hover:text-ink text-[12px] font-display italic"
+                title="Save for later — won't appear today"
+              >
+                save for later
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -209,6 +215,7 @@ export default function TodayView(props) {
             configure →
           </button>
         </div>
+        <DayPlannedSummary todayTasks={todayTasks} tasks={tasks} />
 
         {totalItems === 0 ? (
           <div className="pn-card px-6 py-6 text-center">
@@ -250,6 +257,7 @@ export default function TodayView(props) {
                 uncompleteSubgoalForToday={uncompleteSubgoalForToday}
                 notes={notes}
                 openNoteFromTask={openNoteFromTask}
+                allTasks={tasks}
                 dragItem={dragItem}
                 setDragItem={setDragItem}
                 dragOverBlockId={dragOverBlockId}
@@ -279,6 +287,7 @@ export default function TodayView(props) {
                 uncompleteSubgoalForToday={uncompleteSubgoalForToday}
                 notes={notes}
                 openNoteFromTask={openNoteFromTask}
+                allTasks={tasks}
                 dragItem={dragItem}
                 setDragItem={setDragItem}
                 dragOverBlockId={dragOverBlockId}
@@ -367,7 +376,7 @@ function TimeBlockSection({
   editingTaskId, setEditingTaskId, updateTask, deleteTask, completeTask,
   toggleTop3, recordReadingDone, recordReadingUndo,
   completeSubgoalForToday, uncompleteSubgoalForToday,
-  notes, openNoteFromTask,
+  notes, openNoteFromTask, allTasks,
   dragItem, setDragItem, dragOverBlockId, setDragOverBlockId, onDropToBlock,
 }) {
   const isUnassigned = block.id === '__unassigned__';
@@ -460,6 +469,7 @@ function TimeBlockSection({
                 onTogglePin={() => toggleTop3(item)}
                 notes={notes}
                 openNoteFromTask={openNoteFromTask}
+                allTasks={allTasks}
                 dragItem={dragItem}
                 setDragItem={setDragItem}
               />
@@ -478,7 +488,7 @@ function itemRefId(item) {
   return null;
 }
 
-function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, onStartEdit, onSaveEdit, onCancelEdit, onComplete, onDelete, onTogglePin, notes, openNoteFromTask, dragItem, setDragItem }) {
+function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, onStartEdit, onSaveEdit, onCancelEdit, onComplete, onDelete, onTogglePin, notes, openNoteFromTask, dragItem, setDragItem, allTasks }) {
   // Drag handlers — same shape for all kinds. We don't make the row draggable while editing
   // (it'd interfere with selecting text inside the editor inputs).
   const dragRefId =
@@ -511,6 +521,7 @@ function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, o
           timeBlocks={timeBlocks}
           notes={notes}
           openNoteFromTask={openNoteFromTask}
+          allTasks={allTasks}
           isTop3={!!isTop3}
           editing={editing}
           onStartEdit={onStartEdit}
@@ -630,6 +641,106 @@ function Top3Row({ item, index, onUnpin, onCompleteTask, onToggleReading, onTogg
         <Star className="w-3.5 h-3.5 fill-oxblood-300" />
       </button>
     </li>
+  );
+}
+
+// Summary line above time blocks showing planned + realistic for today.
+// Hidden when there's no estimate data yet (no noise for new users).
+function DayPlannedSummary({ todayTasks, tasks }) {
+  const planned = (todayTasks || []).reduce((s, t) => s + (t.estimatedMinutes || 0), 0);
+  const spent = (todayTasks || []).reduce((s, t) => s + getActualMinutes(t), 0);
+  const calib = useMemo(() => getCalibration(tasks), [tasks]);
+  if (planned === 0 && spent === 0) return null;
+  const realistic = planned && calib ? realisticMinutes(planned, calib) : null;
+  return (
+    <div className="font-display italic text-[12px] text-ink-300 mb-3 flex items-center gap-2 flex-wrap">
+      {planned > 0 && (
+        <span>
+          planned: <span className="font-mono not-italic text-ink-500 tabular-nums">{fmtMins(planned)}</span>
+        </span>
+      )}
+      {realistic && realistic !== planned && (
+        <span className="text-oxblood-500">
+          · realistic ≈ <span className="font-mono not-italic tabular-nums">{fmtMins(realistic)}</span>
+        </span>
+      )}
+      {spent > 0 && (
+        <span>
+          · focused so far: <span className="font-mono not-italic text-ink-500 tabular-nums">{fmtMins(spent)}</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+// Quick estimate-picker row: preset chips (5/15/30/45/60/90m) + custom input.
+// Shows a calibration hint when there's enough history.
+const ESTIMATE_PRESETS = [5, 15, 30, 45, 60, 90];
+function EstimatePickerRow({ value, onChange, tasks }) {
+  const [showCustom, setShowCustom] = useState(false);
+  const [customStr, setCustomStr] = useState('');
+  const calib = useMemo(() => getCalibration(tasks), [tasks]);
+
+  const apply = (n) => {
+    if (value === n) onChange(null); // tap-again to clear
+    else onChange(n);
+  };
+  const submitCustom = () => {
+    const n = parseInt(customStr, 10);
+    if (!Number.isNaN(n) && n > 0) {
+      onChange(n);
+      setCustomStr('');
+      setShowCustom(false);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-1.5 flex-wrap">
+      <span className="eyebrow not-italic mr-1">est.</span>
+      {ESTIMATE_PRESETS.map((n) => (
+        <button
+          key={n}
+          onClick={() => apply(n)}
+          className={`px-2 py-0.5 text-[11px] font-mono rounded-full transition ${
+            value === n
+              ? 'bg-oxblood-500 text-paper'
+              : 'border border-paper-400 text-ink-500 hover:text-ink hover:border-ink'
+          }`}
+        >
+          {n < 60 ? `${n}m` : n % 60 === 0 ? `${n / 60}h` : `${Math.floor(n / 60)}h${n % 60}m`}
+        </button>
+      ))}
+      {!showCustom ? (
+        <button
+          onClick={() => setShowCustom(true)}
+          className="px-2 py-0.5 text-[11px] font-display italic text-ink-300 hover:text-ink transition"
+        >
+          custom
+        </button>
+      ) : (
+        <span className="inline-flex items-center gap-1">
+          <input
+            type="number" min="1" autoFocus
+            value={customStr}
+            onChange={(e) => setCustomStr(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') submitCustom(); if (e.key === 'Escape') { setShowCustom(false); setCustomStr(''); } }}
+            placeholder="min"
+            className="w-14 px-1.5 py-0.5 text-[11px] font-mono bg-transparent border border-paper-400 rounded-notebook outline-none focus:border-ink text-ink tabular-nums"
+          />
+          <button onClick={submitCustom} className="text-[11px] font-display italic text-oxblood-500 hover:text-oxblood-600">ok</button>
+        </span>
+      )}
+      {value != null && (
+        <span className="font-display italic text-[11px] text-ink-300 ml-1">
+          = {fmtMins(value)}
+          {calib && calib.direction !== 'accurate' && (
+            <span className="ml-1 text-oxblood-500" title={`Based on your last ${calib.count} finished tasks, you usually run ${Math.round(calib.median * 100)}% of estimate.`}>
+              · realistic ≈ {fmtMins(realisticMinutes(value, calib))}
+            </span>
+          )}
+        </span>
+      )}
+    </div>
   );
 }
 

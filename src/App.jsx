@@ -39,7 +39,7 @@ export default function App() {
   const [bookProgress, setBookProgress] = useState({}); // { [dateKey]: { [bookId]: pagesRead } }
   const [goalProgress, setGoalProgress] = useState({}); // { [dateKey]: { [subgoalId]: true } }
   const [moneySettings, setMoneySettings] = useState({ currency: '$', salary: null, salaryDay: null, coolOffDays: 7 });
-  const [focus, setFocus] = useState({ status: 'idle', endTime: null, totalSeconds: 25 * 60, taskId: null, sessionsToday: 0, sessionDate: todayKey() });
+  const [focus, setFocus] = useState({ status: 'idle', startedAt: null, endTime: null, totalSeconds: 25 * 60, taskId: null, sessionsToday: 0, sessionDate: todayKey() });
   const [playlists, setPlaylists] = useState([]);
 
   // === UI-only state ===
@@ -119,7 +119,9 @@ export default function App() {
           const fixed = f.sessionDate === todayKey() ? f : { ...f, sessionsToday: 0, sessionDate: todayKey() };
           if (fixed.status !== 'idle' && fixed.endTime && fixed.endTime < Date.now()) {
             fixed.status = 'idle';
+            fixed.startedAt = null;
             fixed.endTime = null;
+            fixed.taskId = null;
           }
           setFocus(fixed);
         }
@@ -197,9 +199,11 @@ export default function App() {
             g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
             o.start(); o.stop(ctx.currentTime + 0.8);
           } catch {}
-          setFocus((f) => ({ ...f, status: 'break', endTime: Date.now() + 5 * 60 * 1000, sessionsToday: f.sessionsToday + 1 }));
+          // Pomodoro completed — log the work session before transitioning to break.
+          recordFocusSession(focus.taskId, focus.startedAt);
+          setFocus((f) => ({ ...f, status: 'break', startedAt: null, endTime: Date.now() + 5 * 60 * 1000, sessionsToday: f.sessionsToday + 1 }));
         } else {
-          setFocus((f) => ({ ...f, status: 'idle', endTime: null, taskId: null }));
+          setFocus((f) => ({ ...f, status: 'idle', startedAt: null, endTime: null, taskId: null }));
         }
       }
     }, 500);
@@ -210,10 +214,15 @@ export default function App() {
   const addTask = (text, statusOrOpts = 'today', extra = {}) => {
     if (!text.trim()) return null;
     const opts = typeof statusOrOpts === 'string' ? { status: statusOrOpts, ...extra } : statusOrOpts;
-    const { status = 'today', projectId = null, scheduledTime = null, fromHabitId = null, priority = null, dueDate = null, blockId = null, noteId = null } = opts;
+    const {
+      status = 'today', projectId = null, scheduledTime = null, fromHabitId = null,
+      priority = null, dueDate = null, blockId = null, noteId = null,
+      estimatedMinutes = null,
+    } = opts;
     const id = uid();
     setTasks((prev) => [{
       id, text: text.trim(), status, projectId, scheduledTime, fromHabitId, priority, dueDate, blockId, noteId,
+      estimatedMinutes, focusSessions: [],
       createdAt: Date.now(),
     }, ...prev]);
     return id;
@@ -340,10 +349,35 @@ export default function App() {
   };
 
   // === Focus ops ===
+  // Append a session for a task if we have valid bounds. Called whenever a
+  // 'running' focus state terminates (stop / done / timer ends → break).
+  const recordFocusSession = (taskId, startedAt) => {
+    if (!taskId || !startedAt) return;
+    const endedAt = Date.now();
+    if (endedAt <= startedAt) return;
+    setTasks((prev) => prev.map((t) => (
+      t.id === taskId
+        ? { ...t, focusSessions: [...(t.focusSessions || []), { startedAt, endedAt }] }
+        : t
+    )));
+  };
+
   const startFocus = (taskId, minutes) =>
-    setFocus((f) => ({ ...f, status: 'running', endTime: Date.now() + minutes * 60 * 1000, totalSeconds: minutes * 60, taskId, sessionDate: todayKey() }));
-  const stopFocus = () => setFocus((f) => ({ ...f, status: 'idle', endTime: null, taskId: null }));
-  const skipBreak = () => setFocus((f) => ({ ...f, status: 'idle', endTime: null, taskId: null }));
+    setFocus((f) => ({
+      ...f,
+      status: 'running',
+      startedAt: Date.now(),
+      endTime: Date.now() + minutes * 60 * 1000,
+      totalSeconds: minutes * 60,
+      taskId,
+      sessionDate: todayKey(),
+    }));
+
+  const stopFocus = () => {
+    if (focus.status === 'running') recordFocusSession(focus.taskId, focus.startedAt);
+    setFocus((f) => ({ ...f, status: 'idle', startedAt: null, endTime: null, taskId: null }));
+  };
+  const skipBreak = () => setFocus((f) => ({ ...f, status: 'idle', startedAt: null, endTime: null, taskId: null }));
 
   // === Books ops ===
   const addBook = (patch) => {
