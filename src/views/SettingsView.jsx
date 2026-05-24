@@ -21,7 +21,6 @@ function BlockEditor({ block, existingBlocks, onSave, onCancel }) {
   const endMin = parseHM(end);
   const isInverted = startMin !== null && endMin !== null && endMin <= startMin;
 
-  // Detect overlap with siblings (ignoring this block itself)
   const overlap = (() => {
     if (startMin === null || endMin === null || isInverted) return null;
     for (const b of existingBlocks) {
@@ -42,61 +41,58 @@ function BlockEditor({ block, existingBlocks, onSave, onCancel }) {
   const placeholderExample = BLOCK_EXAMPLES[Math.floor(Math.random() * BLOCK_EXAMPLES.length)];
 
   return (
-    <div className="bg-stone-50 rounded-xl p-3 space-y-2">
+    <div className="pn-card p-4 space-y-3">
       <div>
-        <label className="text-[10px] uppercase tracking-wider text-stone-400 font-semibold block mb-1">Block name</label>
+        <label className="eyebrow block mb-1">Block name</label>
         <input
-          type="text"
-          autoFocus
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
+          type="text" autoFocus value={label} onChange={(e) => setLabel(e.target.value)}
           placeholder={`e.g. ${placeholderExample}`}
-          className="w-full px-3 py-2 bg-white rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm border border-stone-200"
+          className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 font-display italic text-[16px]"
         />
-        <div className="text-[10px] text-stone-400 mt-1">
+        <div className="text-[11px] text-ink-300 italic mt-1">
           Call it what you actually do at that time. "Morning" is fine; "Wake-up + coffee + journal" is better.
         </div>
       </div>
       <div className="flex gap-2">
         <div className="flex-1">
-          <label className="text-[10px] uppercase tracking-wider text-stone-400 font-semibold block mb-1">Start</label>
-          <input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="w-full px-3 py-2 bg-white rounded-lg outline-none text-stone-800 text-sm border border-stone-200 tabular-nums" />
+          <label className="eyebrow block mb-1">Start</label>
+          <input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink text-sm tabular-nums font-mono" />
         </div>
         <div className="flex-1">
-          <label className="text-[10px] uppercase tracking-wider text-stone-400 font-semibold block mb-1">End</label>
-          <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="w-full px-3 py-2 bg-white rounded-lg outline-none text-stone-800 text-sm border border-stone-200 tabular-nums" />
+          <label className="eyebrow block mb-1">End</label>
+          <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink text-sm tabular-nums font-mono" />
         </div>
       </div>
       {isInverted && (
-        <div className="flex items-start gap-2 p-2 bg-rose-50 rounded-lg">
-          <AlertCircle className="w-3.5 h-3.5 text-rose-600 flex-shrink-0 mt-0.5" />
-          <span className="text-xs text-rose-700">End must be after start.</span>
+        <div className="flex items-start gap-2 p-2 border border-oxblood-200 bg-oxblood-50">
+          <AlertCircle className="w-3.5 h-3.5 text-oxblood-500 flex-shrink-0 mt-0.5" />
+          <span className="text-[12px] text-oxblood-500 italic">End must be after start.</span>
         </div>
       )}
       {overlap && (
-        <div className="flex items-start gap-2 p-2 bg-amber-50 rounded-lg">
-          <AlertCircle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
-          <span className="text-xs text-amber-800">Overlaps with <strong>{overlap.label}</strong> ({overlap.start}–{overlap.end}).</span>
+        <div className="flex items-start gap-2 p-2 border border-paper-400 bg-paper-200/40">
+          <AlertCircle className="w-3.5 h-3.5 text-ink-500 flex-shrink-0 mt-0.5" />
+          <span className="text-[12px] text-ink-500 italic">Overlaps with <strong className="not-italic font-medium text-ink">{overlap.label}</strong> ({overlap.start}–{overlap.end}).</span>
         </div>
       )}
       <div>
-        <label className="text-[10px] uppercase tracking-wider text-stone-400 font-semibold block mb-1">Color</label>
+        <label className="eyebrow block mb-1">Color</label>
         <div className="flex gap-1.5 flex-wrap">
           {COLOR_OPTIONS.map((c) => (
             <button
               key={c}
               onClick={() => setColor(c)}
-              className={`w-7 h-7 rounded-lg bg-${c}-400 hover:bg-${c}-500 border-2 transition ${color === c ? 'border-stone-800' : 'border-transparent'}`}
+              className={`w-6 h-6 rounded-notebook bg-${c}-400 hover:bg-${c}-500 border-2 transition ${color === c ? 'border-ink' : 'border-transparent'}`}
               title={c}
             />
           ))}
         </div>
       </div>
       <div className="flex gap-2 pt-1">
-        <button onClick={save} disabled={isInverted || !label.trim()} className="flex-1 px-3 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-stone-200 disabled:text-stone-400 text-white rounded-lg text-sm font-medium">
+        <button onClick={save} disabled={isInverted || !label.trim()} className="flex-1 px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 disabled:bg-paper-400 disabled:text-ink-300 text-paper rounded-notebook font-display italic text-[14px]">
           Save
         </button>
-        <button onClick={onCancel} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
+        <button onClick={onCancel} className="px-3 py-2 text-ink-300 hover:text-ink text-sm font-display italic">Cancel</button>
       </div>
     </div>
   );
@@ -123,7 +119,6 @@ export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDi
   const [addingBlock, setAddingBlock] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
-  // Sort blocks by start time for display + storage
   const sortedBlocks = sortByStart(timeBlocks);
 
   const addBlock = (patch) => {
@@ -162,7 +157,6 @@ export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDi
       if (confirm('Folder connected. Load saved data from this folder now? (Choose Cancel to instead write your current data to the folder.)')) {
         await onReloadFromDisk?.();
       } else {
-        // Write current state out so the folder is populated
         await fs.syncAllFromLocalStorage();
       }
     } catch (e) {
@@ -203,23 +197,23 @@ export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDi
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-2">
-          <SettingsIcon className="w-4 h-4" /> Settings
-        </h2>
-      </div>
+    <div className="space-y-10">
+      <h1 className="font-display italic text-[28px] text-ink flex items-center gap-3">
+        <SettingsIcon className="w-5 h-5 text-oxblood-500" /> Settings
+      </h1>
 
       {/* === Time blocks === */}
-      <section className="bg-white rounded-2xl border border-stone-200 p-5">
-        <div className="flex items-center justify-between mb-4">
+      <section>
+        <div className="flex items-baseline justify-between mb-3">
           <div>
-            <h3 className="text-sm font-semibold text-stone-800">Time blocks</h3>
-            <p className="text-xs text-stone-500 mt-0.5">Your day, divided how you actually live it. Sorted by start time automatically.</p>
+            <h2 className="font-display italic text-[22px] text-ink">Time blocks</h2>
+            <p className="text-[12px] text-ink-500 mt-0.5 italic">
+              Your day, divided how you actually live it. Sorted by start time automatically.
+            </p>
           </div>
           {!addingBlock && (
-            <button onClick={() => setAddingBlock(true)} className="text-sm text-orange-600 hover:text-orange-700 font-medium flex items-center gap-1">
-              <Plus className="w-4 h-4" /> Add block
+            <button onClick={() => setAddingBlock(true)} className="font-display italic text-oxblood-500 hover:text-oxblood-600 text-[14px] flex items-center gap-1">
+              <Plus className="w-3.5 h-3.5" /> Add a block
             </button>
           )}
         </div>
@@ -235,7 +229,7 @@ export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDi
           </div>
         )}
 
-        <div className="space-y-2">
+        <div>
           {sortedBlocks.map((b, i) => {
             if (editingId === b.id) {
               return (
@@ -258,35 +252,34 @@ export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDi
 
             const durationMins = startMin !== null && endMin !== null ? endMin - startMin : 0;
             const durationLabel = durationMins > 0 ? formatGap(durationMins) : null;
-
             const color = b.color || 'orange';
 
             return (
               <div key={b.id}>
                 {gapLabel && (
-                  <div className="flex items-center gap-2 pl-4 py-1 text-[10px] text-stone-400 uppercase tracking-wider">
-                    <div className="w-2 border-t border-dashed border-stone-300" />
+                  <div className="flex items-center gap-2 pl-3 py-1 font-mono text-[10px] text-ink-300 tracking-[.1em] uppercase tabular-nums">
+                    <span className="border-t border-dashed border-paper-400 w-3" />
                     {gapLabel} gap
                   </div>
                 )}
                 {overlapsPrev && (
-                  <div className="flex items-center gap-1.5 pl-4 py-1 text-[10px] text-amber-700">
+                  <div className="flex items-center gap-1.5 pl-3 py-1 font-display italic text-[11px] text-oxblood-500">
                     <AlertCircle className="w-3 h-3" />
-                    Overlaps with previous block
+                    overlaps with previous block
                   </div>
                 )}
-                <div className="bg-stone-50 rounded-xl p-3 flex items-center gap-3 group">
-                  <div className={`w-2 h-12 rounded-full bg-${color}-400 flex-shrink-0`} />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium text-stone-800 text-sm truncate">{b.label}</div>
-                    <div className="text-xs text-stone-500 tabular-nums">
+                <div className="group py-3 grid grid-cols-[12px_1fr_auto] gap-3 items-center border-b border-paper-300/60">
+                  <div className={`w-2 h-10 rounded-full bg-${color}-400 flex-shrink-0`} />
+                  <div className="min-w-0">
+                    <div className="font-display italic text-[16px] text-ink truncate">{b.label}</div>
+                    <div className="font-mono text-[11px] text-ink-300 tabular-nums">
                       {b.start} – {b.end}
-                      {durationLabel && <span className="text-stone-400 ml-2">· {durationLabel}</span>}
+                      {durationLabel && <span className="text-ink-300/60 ml-2">· {durationLabel}</span>}
                     </div>
                   </div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition">
-                    <button onClick={() => setEditingId(b.id)} className="p-1.5 hover:bg-white rounded-lg text-stone-400 hover:text-stone-700 transition"><Edit2 className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => { if (confirm(`Remove "${b.label}"?`)) removeBlock(b.id); }} className="p-1.5 hover:bg-white rounded-lg text-stone-400 hover:text-rose-600 transition"><Trash2 className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => setEditingId(b.id)} className="p-1.5 text-ink-300 hover:text-ink transition"><Edit2 className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => { if (confirm(`Remove "${b.label}"?`)) removeBlock(b.id); }} className="p-1.5 text-ink-300 hover:text-oxblood-500 transition"><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
               </div>
@@ -295,88 +288,86 @@ export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDi
         </div>
 
         {sortedBlocks.length === 0 && (
-          <div className="text-center text-xs text-stone-400 py-4">
-            No blocks. <button onClick={resetDefaults} className="text-orange-600 hover:text-orange-700 underline">Restore defaults</button>
+          <div className="text-center text-[12px] text-ink-300 italic py-4">
+            No blocks. <button onClick={resetDefaults} className="text-oxblood-500 hover:text-oxblood-600 underline">Restore defaults</button>
           </div>
         )}
 
         {sortedBlocks.length > 0 && (
-          <div className="mt-4 pt-4 border-t border-stone-100 flex items-center justify-end text-xs">
-            <button onClick={resetDefaults} className="text-stone-500 hover:text-stone-700">Reset to defaults</button>
+          <div className="mt-4 pt-3 flex justify-end text-[12px]">
+            <button onClick={resetDefaults} className="text-ink-300 hover:text-ink font-display italic">Reset to defaults</button>
           </div>
         )}
       </section>
 
       {/* === Storage === */}
-      <section className="bg-white rounded-2xl border border-stone-200 p-5">
+      <section>
         <div className="flex items-center gap-2 mb-1">
-          <HardDrive className="w-4 h-4 text-stone-500" />
-          <h3 className="text-sm font-semibold text-stone-800">Storage</h3>
+          <HardDrive className="w-4 h-4 text-ink-500" />
+          <h2 className="font-display italic text-[22px] text-ink">Storage</h2>
         </div>
-        <p className="text-xs text-stone-500 mb-4">
+        <p className="text-[12px] text-ink-500 mb-4 italic">
           By default the app caches data in this browser's localStorage. Connect a folder to mirror everything as real JSON files on your laptop — so your data survives browser clears and you can back it up, sync it, or read it.
         </p>
 
         {!fsSupported ? (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-            <div className="text-xs text-amber-800">
-              <div className="font-semibold mb-1">Folder storage not available in this browser.</div>
+          <div className="pn-card p-3 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-oxblood-400 flex-shrink-0 mt-0.5" />
+            <div className="text-[12px] text-ink-500">
+              <div className="font-display italic text-ink mb-1">Folder storage not available in this browser.</div>
               The File System Access API is supported in Chromium-based browsers (Chrome, Edge, Brave, Opera). Falling back to localStorage. Use the JSON backup button below.
             </div>
           </div>
         ) : fsStatus.connected ? (
           <div className="space-y-3">
-            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center flex-shrink-0">
-                <FolderOpen className="w-4 h-4 text-emerald-600" />
-              </div>
+            <div className="pn-card p-3 flex items-center gap-3" style={{ borderColor: 'var(--pn-accent-soft)' }}>
+              <FolderOpen className="w-4 h-4 text-oxblood-500 flex-shrink-0" />
               <div className="flex-1 min-w-0">
-                <div className="text-xs uppercase tracking-wider text-emerald-700 font-semibold">Connected</div>
-                <div className="text-sm font-medium text-stone-800 truncate">{fsStatus.name}</div>
+                <div className="eyebrow">Connected</div>
+                <div className="font-display italic text-[15px] text-ink truncate">{fsStatus.name}</div>
               </div>
-              <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+              <Check className="w-4 h-4 text-oxblood-500 flex-shrink-0" />
             </div>
             <div className="flex gap-2">
-              <button onClick={() => onReloadFromDisk?.()} className="flex-1 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-sm font-medium">
+              <button onClick={() => onReloadFromDisk?.()} className="flex-1 px-3 py-2 border border-paper-400 hover:border-ink text-ink rounded-notebook text-[13px] font-display italic transition">
                 Reload from folder
               </button>
-              <button onClick={handleDisconnect} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Disconnect</button>
+              <button onClick={handleDisconnect} className="px-3 py-2 text-ink-300 hover:text-ink text-sm font-display italic">Disconnect</button>
             </div>
-            <div className="text-[10px] text-stone-400 leading-relaxed">
-              Files written: tasks.json · habits.json · notes.json · books.json · goals.json · projects.json · transactions.json · recurring.json · wishlist.json · categories.json · money-settings.json · time-blocks.json · top3.json · focus.json · book-progress.json · goal-progress.json
+            <div className="font-mono text-[10px] text-ink-300 leading-relaxed">
+              files: tasks · habits · notes · books · goals · projects · transactions · recurring · wishlist · categories · money-settings · time-blocks · top3 · focus · book-progress · goal-progress
             </div>
           </div>
         ) : fsStatus.needsPermission ? (
           <div className="space-y-3">
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-              <div className="text-xs text-amber-800">
+            <div className="pn-card p-3 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-oxblood-400 flex-shrink-0 mt-0.5" />
+              <div className="text-[12px] text-ink-500 italic">
                 Folder previously connected, but the browser needs you to re-grant access this session. Click below.
               </div>
             </div>
-            <button onClick={handleReconnect} className="w-full px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2">
-              <FolderOpen className="w-4 h-4" /> Grant access
+            <button onClick={handleReconnect} className="w-full px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook font-display italic text-[14px] flex items-center justify-center gap-2">
+              <FolderOpen className="w-3.5 h-3.5" /> Grant access
             </button>
-            <button onClick={handleDisconnect} className="w-full px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Forget folder</button>
+            <button onClick={handleDisconnect} className="w-full px-3 py-2 text-ink-300 hover:text-ink text-sm font-display italic">Forget folder</button>
           </div>
         ) : (
-          <button onClick={handleConnect} className="w-full px-3 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2">
+          <button onClick={handleConnect} className="w-full px-3 py-2.5 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook font-display italic text-[14px] flex items-center justify-center gap-2">
             <Folder className="w-4 h-4" /> Connect a folder for storage
           </button>
         )}
 
         {fsStatus.error && (
-          <div className="mt-3 bg-rose-50 border border-rose-200 rounded-xl p-2.5 flex items-start gap-2">
-            <X className="w-3.5 h-3.5 text-rose-600 flex-shrink-0 mt-0.5" />
-            <div className="text-xs text-rose-700 flex-1">{fsStatus.error}</div>
-            <button onClick={() => setFsStatus((s) => ({ ...s, error: null }))} className="text-rose-400 hover:text-rose-700"><X className="w-3 h-3" /></button>
+          <div className="mt-3 pn-card p-2.5 flex items-start gap-2" style={{ borderColor: 'var(--pn-accent-soft)' }}>
+            <X className="w-3.5 h-3.5 text-oxblood-500 flex-shrink-0 mt-0.5" />
+            <div className="text-[12px] text-oxblood-500 flex-1">{fsStatus.error}</div>
+            <button onClick={() => setFsStatus((s) => ({ ...s, error: null }))} className="text-ink-300 hover:text-ink"><X className="w-3 h-3" /></button>
           </div>
         )}
 
-        <div className="mt-4 pt-4 border-t border-stone-100">
-          <div className="text-xs text-stone-500 mb-2">Alternative: download a one-shot snapshot.</div>
-          <button onClick={handleExportJsonBackup} className="px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-sm font-medium transition">
+        <div className="mt-5 pt-4 border-t border-paper-300/60">
+          <div className="text-[12px] text-ink-500 italic mb-2">Alternative: download a one-shot snapshot.</div>
+          <button onClick={handleExportJsonBackup} className="px-3 py-2 border border-paper-400 hover:border-ink text-ink rounded-notebook text-[13px] font-display italic transition">
             Export backup (single JSON)
           </button>
         </div>

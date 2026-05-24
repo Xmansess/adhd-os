@@ -520,8 +520,8 @@ export default function App() {
 
   if (!loaded) {
     return (
-      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
-        <div className="text-stone-400 text-sm">Loading your space…</div>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="font-display italic text-ink-300 text-lg">Loading your space…</div>
       </div>
     );
   }
@@ -537,12 +537,14 @@ export default function App() {
   const subgoalDoneToday = goalProgress[tk] || {};
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900" style={{ fontFamily: 'ui-sans-serif, system-ui, -apple-system' }}>
+    <div className="min-h-screen text-ink">
       <Sidebar tab={tab} setTab={setTab} focusActive={focus.status !== 'idle'} />
-      <main className="ml-56 min-h-screen">
-        <div className="max-w-3xl mx-auto px-6 pt-6 pb-12">
+      <main className="ml-56 min-h-screen relative">
+        {/* Notebook margin rule running the full page */}
+        <div className="hidden md:block absolute left-12 top-0 bottom-0 border-l border-oxblood-100 pointer-events-none" />
+        <div className="max-w-3xl mx-auto px-14 pt-12 pb-16 relative">
           <Header now={now} />
-          <div className="mt-6">
+          <div className="mt-10">
             {tab === 'today' && (
               <TodayView
                 tasks={tasks} todayTasks={todayTasks} inboxTasks={inboxTasks} doneToday={doneToday}

@@ -11,33 +11,26 @@ function GoalEditor({ goal, onSave, onCancel, onDelete }) {
   };
 
   return (
-    <div className="bg-white rounded-2xl border-2 border-orange-300 shadow-sm p-4 space-y-2">
+    <div className="pn-card p-4 space-y-3">
       <input
-        type="text"
-        autoFocus
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
+        type="text" autoFocus value={title} onChange={(e) => setTitle(e.target.value)}
         placeholder="What's the goal? (e.g. Apply to MIT, Land a job at Stripe)"
-        className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm font-medium"
+        className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 font-display italic text-[18px]"
       />
       <div>
-        <label className="text-[10px] uppercase tracking-wider text-stone-400 font-semibold flex items-center gap-1 mb-1.5">
+        <label className="eyebrow flex items-center gap-1 mb-1.5">
           <Target className="w-3 h-3" /> Why I need this
         </label>
         <textarea
-          value={why}
-          onChange={(e) => setWhy(e.target.value)}
-          rows={4}
+          value={why} onChange={(e) => setWhy(e.target.value)} rows={4}
           placeholder="The full motivation. What changes in your life when this happens. Future-you reads this when it gets hard."
-          className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm resize-none"
+          className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-[14px] font-body italic resize-none leading-relaxed"
         />
       </div>
       <div className="flex gap-2 pt-1">
-        <button onClick={save} className="flex-1 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium">Save</button>
-        <button onClick={onCancel} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
-        {onDelete && (
-          <button onClick={onDelete} className="px-3 py-2 text-rose-500 hover:text-rose-700 text-sm"><Trash2 className="w-4 h-4" /></button>
-        )}
+        <button onClick={save} className="flex-1 px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook font-display italic text-[14px]">Save</button>
+        <button onClick={onCancel} className="px-3 py-2 text-ink-300 hover:text-ink text-sm font-display italic">Cancel</button>
+        {onDelete && <button onClick={onDelete} className="px-3 py-2 text-oxblood-400 hover:text-oxblood-500"><Trash2 className="w-4 h-4" /></button>}
       </div>
     </div>
   );
@@ -47,32 +40,20 @@ function SubgoalEditor({ subgoal, onSave, onCancel, onDelete }) {
   const [title, setTitle] = useState(subgoal.title);
   const [dueDate, setDueDate] = useState(subgoal.dueDate || '');
   return (
-    <div className="bg-white rounded-xl border-2 border-orange-200 p-3 space-y-2">
+    <div className="pn-card p-3 space-y-2">
       <input
-        type="text"
-        autoFocus
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
+        type="text" autoFocus value={title} onChange={(e) => setTitle(e.target.value)}
         placeholder="Sub-goal / what to learn / step"
-        className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm"
+        className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-[14px]"
       />
       <input
-        type="date"
-        value={dueDate}
-        onChange={(e) => setDueDate(e.target.value)}
-        className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 text-sm"
+        type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)}
+        className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none font-mono text-sm text-ink"
       />
       <div className="flex gap-2">
-        <button
-          onClick={() => { if (title.trim()) onSave({ title: title.trim(), dueDate: dueDate || null }); }}
-          className="flex-1 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium"
-        >
-          Save
-        </button>
-        <button onClick={onCancel} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
-        {onDelete && (
-          <button onClick={onDelete} className="px-3 py-2 text-rose-500 hover:text-rose-700 text-sm"><Trash2 className="w-4 h-4" /></button>
-        )}
+        <button onClick={() => { if (title.trim()) onSave({ title: title.trim(), dueDate: dueDate || null }); }} className="flex-1 px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook font-display italic text-[13px]">Save</button>
+        <button onClick={onCancel} className="px-3 py-2 text-ink-300 hover:text-ink text-sm font-display italic">Cancel</button>
+        {onDelete && <button onClick={onDelete} className="px-3 py-2 text-oxblood-400 hover:text-oxblood-500"><Trash2 className="w-4 h-4" /></button>}
       </div>
     </div>
   );
@@ -89,9 +70,9 @@ function GoalDetail({ goal, onBack, updateGoal, deleteGoal, addSubgoal, updateSu
   const pct = total > 0 ? completed / total : 0;
 
   return (
-    <div className="space-y-4">
-      <button onClick={onBack} className="text-sm text-stone-500 hover:text-stone-700 flex items-center gap-1">
-        <ChevronLeft className="w-4 h-4" /> Back to education
+    <div className="space-y-6">
+      <button onClick={onBack} className="text-ink-500 hover:text-ink flex items-center gap-1 font-display italic text-[13px]">
+        <ChevronLeft className="w-3.5 h-3.5" /> back to education
       </button>
 
       {editingGoal ? (
@@ -102,45 +83,43 @@ function GoalDetail({ goal, onBack, updateGoal, deleteGoal, addSubgoal, updateSu
           onDelete={() => { if (confirm(`Delete "${goal.title}"?`)) { deleteGoal(goal.id); } }}
         />
       ) : (
-        <div className="bg-white rounded-2xl border border-stone-200 p-5 group">
+        <div className="group">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center flex-shrink-0">
-              <GraduationCap className="w-5 h-5 text-white" />
-            </div>
+            <GraduationCap className="w-6 h-6 text-oxblood-500 flex-shrink-0 mt-1" />
             <div className="flex-1 min-w-0">
-              <div className="text-xl font-semibold text-stone-800">{goal.title}</div>
+              <h1 className="font-display italic text-[30px] text-ink leading-tight">{goal.title}</h1>
               {total > 0 && (
-                <div className="text-xs text-stone-500 tabular-nums mt-1">
-                  {completed} / {total} steps · {Math.round(pct * 100)}% there
+                <div className="font-mono text-[12px] text-ink-300 mt-2 tabular-nums">
+                  {completed} of {total} steps · {Math.round(pct * 100)}% there
                 </div>
               )}
             </div>
-            <button onClick={() => setEditingGoal(true)} className="p-2 hover:bg-stone-100 rounded-lg text-stone-400 hover:text-stone-700 transition opacity-0 group-hover:opacity-100">
+            <button onClick={() => setEditingGoal(true)} className="p-1.5 text-ink-300 hover:text-ink transition opacity-0 group-hover:opacity-100">
               <Edit2 className="w-4 h-4" />
             </button>
           </div>
           {total > 0 && (
-            <div className="mt-3 h-1.5 bg-stone-100 rounded-full overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-orange-400 to-amber-400 transition-all" style={{ width: `${pct * 100}%` }} />
+            <div className="mt-3 h-px bg-paper-400 relative overflow-hidden">
+              <div className="absolute top-0 left-0 h-px bg-oxblood-500" style={{ width: `${pct * 100}%` }} />
             </div>
           )}
           {goal.why && (
-            <div className="mt-4 p-3 bg-orange-50 rounded-xl">
-              <div className="text-[10px] uppercase tracking-wider text-orange-700 font-semibold flex items-center gap-1 mb-1">
+            <div className="mt-5 pn-card p-4">
+              <div className="eyebrow flex items-center gap-1 mb-2">
                 <Target className="w-3 h-3" /> Why I need this
               </div>
-              <div className="text-sm text-stone-700 whitespace-pre-wrap leading-relaxed">{goal.why}</div>
+              <div className="text-[15px] text-ink leading-relaxed font-body italic whitespace-pre-wrap">{goal.why}</div>
             </div>
           )}
         </div>
       )}
 
       <div>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500">Roadmap</h3>
+        <div className="flex items-baseline justify-between mb-3">
+          <h2 className="font-display italic text-[22px] text-ink">Roadmap</h2>
           {!addingSub && (
-            <button onClick={() => setAddingSub(true)} className="text-sm text-orange-600 hover:text-orange-700 font-medium flex items-center gap-1">
-              <Plus className="w-4 h-4" /> Add step
+            <button onClick={() => setAddingSub(true)} className="font-display italic text-oxblood-500 hover:text-oxblood-600 text-[14px] flex items-center gap-1">
+              <Plus className="w-3.5 h-3.5" /> Add a step
             </button>
           )}
         </div>
@@ -156,13 +135,13 @@ function GoalDetail({ goal, onBack, updateGoal, deleteGoal, addSubgoal, updateSu
         )}
 
         {subgoals.length === 0 && !addingSub ? (
-          <div className="bg-white/50 rounded-2xl border border-dashed border-stone-200 p-6 text-center">
-            <p className="text-stone-500 text-sm">Break this goal into steps.</p>
-            <p className="text-stone-400 text-xs mt-1">What do you actually need to learn, do, or apply for? Each step you add can show up in Today.</p>
+          <div className="pn-card px-6 py-6 text-center">
+            <p className="font-body italic text-[14px] text-ink-500">Break this goal into steps.</p>
+            <p className="text-[12px] text-ink-300 mt-1 italic">What do you actually need to learn, do, or apply for? Each step you add can show up in Today.</p>
           </div>
         ) : (
-          <div className="space-y-2">
-            {subgoals.map((s) => {
+          <ol className="pl-2">
+            {subgoals.map((s, i) => {
               if (editingSubId === s.id) {
                 return (
                   <SubgoalEditor key={s.id} subgoal={s}
@@ -173,37 +152,39 @@ function GoalDetail({ goal, onBack, updateGoal, deleteGoal, addSubgoal, updateSu
                 );
               }
               const isDone = s.status === 'done';
+              const num = String(i + 1).padStart(2, '0');
               return (
-                <div key={s.id} className={`bg-white rounded-xl border ${isDone ? 'border-emerald-200 bg-emerald-50/30' : 'border-stone-200'} p-3 flex items-center gap-3 group`}>
+                <li key={s.id} className="group flex items-start gap-3 py-3 border-b border-paper-300/60 last:border-b-0">
+                  <span className="font-mono text-[11px] text-ink-300 w-6 flex-shrink-0 mt-1 tabular-nums">{num}.</span>
                   <button
                     onClick={() => updateSubgoal(goal.id, s.id, { status: isDone ? 'open' : 'done' })}
-                    className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition ${isDone ? 'bg-emerald-500 border-emerald-500' : 'border-stone-300 hover:border-emerald-400'}`}
+                    className={`w-4 h-4 mt-0.5 flex-shrink-0 rounded-[2px] border flex items-center justify-center transition ${isDone ? 'bg-oxblood-500 border-oxblood-500 text-paper' : 'border-ink-500 hover:border-oxblood-500'} text-transparent hover:text-paper`}
                   >
-                    <Check className={`w-3.5 h-3.5 ${isDone ? 'text-white' : 'text-transparent'}`} />
+                    <Check className="w-2.5 h-2.5" />
                   </button>
                   <div className="flex-1 min-w-0">
-                    <div className={`text-sm ${isDone ? 'text-stone-400 line-through' : 'text-stone-800'}`}>{s.title}</div>
+                    <div className={`text-[15px] ${isDone ? 'text-ink-300 line-through' : 'text-ink'}`}>{s.title}</div>
                     {s.dueDate && (
-                      <div className="text-[10px] uppercase tracking-wider text-stone-400">
-                        Due {new Date(s.dueDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                      <div className="font-mono text-[10px] text-ink-300 tracking-[.05em] mt-0.5 tabular-nums">
+                        due {new Date(s.dueDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                       </div>
                     )}
                   </div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition">
                     {!isDone && (
-                      <button onClick={() => toggleSubgoalToday(goal.id, s.id)} title={s.activeForToday ? "Unpin from today" : "Pin to today"} className="p-1.5 hover:bg-orange-50 rounded-lg text-stone-400 hover:text-orange-600 transition">
-                        {s.activeForToday ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                      <button onClick={() => toggleSubgoalToday(goal.id, s.id)} title={s.activeForToday ? "Unpin from today" : "Pin to today"} className="p-1 text-ink-300 hover:text-oxblood-500 transition">
+                        {s.activeForToday ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                       </button>
                     )}
-                    <button onClick={() => setEditingSubId(s.id)} className="p-1.5 hover:bg-stone-100 rounded-lg text-stone-400 hover:text-stone-700 transition"><Edit2 className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => setEditingSubId(s.id)} className="p-1 text-ink-300 hover:text-ink transition"><Edit2 className="w-3 h-3" /></button>
                   </div>
                   {s.activeForToday && !isDone && (
-                    <div className="text-[10px] uppercase tracking-wider text-orange-600 font-semibold">today</div>
+                    <span className="font-display italic text-[11px] text-oxblood-500">in today</span>
                   )}
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ol>
         )}
       </div>
     </div>
@@ -231,14 +212,14 @@ export default function EducationView({ goals, addGoal, updateGoal, deleteGoal, 
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-2">
-          <GraduationCap className="w-4 h-4" /> Education
-        </h2>
+    <div className="space-y-6">
+      <div className="flex items-baseline justify-between">
+        <h1 className="font-display italic text-[28px] text-ink flex items-center gap-3">
+          <GraduationCap className="w-5 h-5 text-oxblood-500" /> What I'm learning toward
+        </h1>
         {!showAdd && (
-          <button onClick={() => setShowAdd(true)} className="text-sm text-orange-600 hover:text-orange-700 font-medium flex items-center gap-1">
-            <Plus className="w-4 h-4" /> New goal
+          <button onClick={() => setShowAdd(true)} className="font-display italic text-oxblood-500 hover:text-oxblood-600 text-[14px] flex items-center gap-1">
+            <Plus className="w-3.5 h-3.5" /> New goal
           </button>
         )}
       </div>
@@ -252,43 +233,49 @@ export default function EducationView({ goals, addGoal, updateGoal, deleteGoal, 
       )}
 
       {goals.length === 0 && !showAdd ? (
-        <div className="bg-white/50 rounded-2xl border border-dashed border-stone-200 p-8 text-center">
-          <GraduationCap className="w-6 h-6 text-stone-300 mx-auto" />
-          <p className="text-stone-500 text-sm mt-2">No big goals yet.</p>
-          <p className="text-stone-400 text-xs mt-1">"Apply to university X." "Get this job." "Learn this skill." Add one and break it down.</p>
+        <div className="pn-card px-6 py-8 text-center">
+          <GraduationCap className="w-6 h-6 text-ink-300 mx-auto" />
+          <p className="font-display italic text-[16px] text-ink mt-2">No big goals yet.</p>
+          <p className="text-[13px] text-ink-300 mt-1 italic">"Apply to university X." "Get this job." "Learn this skill." Add one and break it down.</p>
         </div>
       ) : (
-        <div className="space-y-2">
-          {goals.map((g) => {
+        <ol className="pl-2">
+          {goals.map((g, i) => {
             const subs = g.subgoals || [];
             const done = subs.filter((s) => s.status === 'done').length;
             const total = subs.length;
             const pct = total > 0 ? done / total : 0;
+            const num = String(i + 1).padStart(2, '0');
             return (
-              <button key={g.id} onClick={() => setOpenGoalId(g.id)} className="w-full text-left bg-white hover:shadow-sm border border-stone-200 hover:border-stone-300 rounded-2xl p-4 transition group">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center flex-shrink-0">
-                    <GraduationCap className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium text-stone-800 truncate">{g.title}</div>
+              <li key={g.id}>
+                <button
+                  onClick={() => setOpenGoalId(g.id)}
+                  className="w-full text-left py-4 border-b border-paper-400 grid grid-cols-[28px_1fr_auto] gap-3 group"
+                >
+                  <span className="font-display italic font-semibold text-oxblood-500 text-[20px] leading-none">
+                    {num}.
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-display italic text-[20px] text-ink truncate">{g.title}</div>
                     {total > 0 ? (
-                      <div className="text-xs text-stone-500 tabular-nums mt-0.5">{done} / {total} steps · {Math.round(pct * 100)}%</div>
+                      <div className="font-mono text-[11px] text-ink-300 mt-1 tabular-nums">
+                        {done} / {total} steps · {Math.round(pct * 100)}%
+                      </div>
                     ) : (
-                      <div className="text-xs text-stone-400 mt-0.5">No steps yet · click to break it down</div>
+                      <div className="text-[12px] text-ink-300 mt-1 italic">no steps yet · click to break it down</div>
+                    )}
+                    {total > 0 && (
+                      <div className="mt-2 h-px bg-paper-400 relative overflow-hidden">
+                        <div className="absolute top-0 left-0 h-px bg-oxblood-500" style={{ width: `${pct * 100}%` }} />
+                      </div>
                     )}
                   </div>
-                  <ChevronRight className="w-4 h-4 text-stone-300 group-hover:text-stone-500 flex-shrink-0" />
-                </div>
-                {total > 0 && (
-                  <div className="mt-3 h-1.5 bg-stone-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-orange-400 to-amber-400 transition-all" style={{ width: `${pct * 100}%` }} />
-                  </div>
-                )}
-              </button>
+                  <ChevronRight className="w-4 h-4 text-ink-300 group-hover:text-ink self-start mt-2" />
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ol>
       )}
     </div>
   );

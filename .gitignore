@@ -45,3 +45,4 @@ Thumbs.db
 # OS-level junk
 *.tmp
 *.bak
+.gstack/

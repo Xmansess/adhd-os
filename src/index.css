@@ -1,3 +1,68 @@
+/* === Pocket Notebook fonts === */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Source+Serif+Pro:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --pn-paper:        #f6efe1;
+    --pn-paper-deep:   #efe4cb;
+    --pn-ink:          #2a1e10;
+    --pn-ink-soft:     #56432a;
+    --pn-ink-faded:    #8c7556;
+    --pn-hairline:     #d5c8aa;
+    --pn-accent:       #7c2d12;
+    --pn-accent-soft:  #b54a3d;
+  }
+  html, body, #root {
+    background: var(--pn-paper);
+    color: var(--pn-ink);
+    font-family: 'Source Serif Pro', Georgia, serif;
+    font-feature-settings: "kern", "liga", "calt";
+  }
+  body {
+    background-image:
+      radial-gradient(1200px 600px at 20% 0%, rgba(255, 243, 210, .45), transparent),
+      radial-gradient(800px 400px at 80% 100%, rgba(124, 45, 18, .04), transparent);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    color: var(--pn-ink);
+  }
+  ::selection {
+    background: var(--pn-accent);
+    color: var(--pn-paper);
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .font-mono, .font-mono * {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    font-family: 'Source Serif Pro', Georgia, serif;
+    font-style: italic;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--pn-ink-faded);
+  }
+  .pn-card {
+    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid var(--pn-hairline);
+    border-radius: 2px;
+  }
+  .pn-hr {
+    border-top: 1px solid var(--pn-hairline);
+  }
+  .pn-hr-dashed {
+    border-top: 1px dashed var(--pn-hairline);
+  }
+}

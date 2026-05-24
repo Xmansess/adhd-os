@@ -12,17 +12,17 @@ function CategoryEditor({ cat, C, onSave, onCancel, onDelete }) {
   return (
     <div>
       <div className="flex gap-2 mb-2">
-        <input type="text" maxLength={2} value={emoji} onChange={(e) => setEmoji(e.target.value)} className="w-14 px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 text-center" />
-        <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="flex-1 px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 text-sm" />
+        <input type="text" maxLength={2} value={emoji} onChange={(e) => setEmoji(e.target.value)} className="w-14 px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink text-center" />
+        <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="flex-1 px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink text-sm" />
       </div>
-      <div className="flex items-center gap-1 px-3 bg-stone-50 rounded-lg mb-3">
-        <span className="text-stone-400 text-sm">{C}</span>
-        <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} className="flex-1 py-2 bg-transparent outline-none text-stone-800 tabular-nums" />
+      <div className="flex items-center gap-1 px-3 bg-transparent border border-paper-400 rounded-notebook mb-3">
+        <span className="text-ink-300 text-sm">{C}</span>
+        <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} className="flex-1 py-2 bg-transparent outline-none text-ink tabular-nums" />
       </div>
       <div className="flex gap-2">
-        <button onClick={() => onSave({ name: name.trim() || cat.name, plannedAmount: parseFloat(amount) || 0, emoji })} className="flex-1 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium">Save</button>
-        <button onClick={onCancel} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
-        <button onClick={onDelete} className="px-3 py-2 text-rose-500 hover:text-rose-700 text-sm"><Trash2 className="w-4 h-4" /></button>
+        <button onClick={() => onSave({ name: name.trim() || cat.name, plannedAmount: parseFloat(amount) || 0, emoji })} className="flex-1 px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook text-[14px] font-display italic">Save</button>
+        <button onClick={onCancel} className="px-3 py-2 text-ink-500 hover:text-ink text-sm">Cancel</button>
+        <button onClick={onDelete} className="px-3 py-2 text-oxblood-400 hover:text-oxblood-500 text-sm"><Trash2 className="w-4 h-4" /></button>
       </div>
     </div>
   );
@@ -41,23 +41,23 @@ function RecurringEditor({ recur, C, onSave, onCancel, onDelete }) {
   };
   return (
     <div className="bg-white rounded-2xl border-2 border-orange-300 shadow-sm p-4">
-      <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm mb-2" />
+      <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-sm mb-2" />
       <div className="flex gap-2 mb-1">
-        <div className="flex items-center gap-1 px-3 bg-stone-50 rounded-lg flex-1">
-          <span className="text-stone-400 text-sm">{C}</span>
-          <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" className="flex-1 py-2 bg-transparent outline-none text-stone-800 placeholder:text-stone-300 tabular-nums" />
+        <div className="flex items-center gap-1 px-3 bg-transparent border border-paper-400 rounded-notebook flex-1">
+          <span className="text-ink-300 text-sm">{C}</span>
+          <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" className="flex-1 py-2 bg-transparent outline-none text-ink placeholder:text-ink-300 tabular-nums" />
         </div>
-        <input type="number" min="1" max="31" value={day} onChange={(e) => setDay(e.target.value)} placeholder="Day" className="w-20 px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm text-center" />
+        <input type="number" min="1" max="31" value={day} onChange={(e) => setDay(e.target.value)} placeholder="Day" className="w-20 px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-sm text-center" />
       </div>
-      <div className="text-[10px] text-stone-400 mb-3 px-1">Day is optional.</div>
-      <div className="flex gap-1 mb-3 bg-stone-100 p-1 rounded-lg">
-        <button onClick={() => setKind('bill')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition ${kind === 'bill' ? 'bg-white text-stone-800 shadow-sm' : 'text-stone-500'}`}>Bill</button>
-        <button onClick={() => setKind('subscription')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition ${kind === 'subscription' ? 'bg-white text-stone-800 shadow-sm' : 'text-stone-500'}`}>Subscription</button>
+      <div className="text-[10px] text-ink-300 mb-3 px-1">Day is optional.</div>
+      <div className="flex gap-1 mb-3 bg-paper-200 p-1 rounded-lg">
+        <button onClick={() => setKind('bill')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition ${kind === 'bill' ? 'bg-white text-ink shadow-sm' : 'text-ink-500'}`}>Bill</button>
+        <button onClick={() => setKind('subscription')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition ${kind === 'subscription' ? 'bg-white text-ink shadow-sm' : 'text-ink-500'}`}>Subscription</button>
       </div>
       <div className="flex gap-2">
-        <button onClick={save} className="flex-1 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium">Save</button>
-        <button onClick={onCancel} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
-        <button onClick={onDelete} className="px-3 py-2 text-rose-500 hover:text-rose-700 text-sm"><Trash2 className="w-4 h-4" /></button>
+        <button onClick={save} className="flex-1 px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook text-[14px] font-display italic">Save</button>
+        <button onClick={onCancel} className="px-3 py-2 text-ink-500 hover:text-ink text-sm">Cancel</button>
+        <button onClick={onDelete} className="px-3 py-2 text-oxblood-400 hover:text-oxblood-500 text-sm"><Trash2 className="w-4 h-4" /></button>
       </div>
     </div>
   );
@@ -70,16 +70,16 @@ function WishlistEditor({ wish, C, onSave, onCancel, onDelete }) {
   const save = () => { if (!name.trim() || !amount) return; onSave({ name: name.trim(), amount: parseFloat(amount), notes: notes.trim() }); };
   return (
     <div className="bg-white rounded-2xl border-2 border-amber-300 shadow-sm p-4">
-      <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="What do you want?" className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm mb-2" />
-      <div className="flex items-center gap-1 px-3 bg-stone-50 rounded-lg mb-2">
-        <span className="text-stone-400 text-sm">{C}</span>
-        <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" className="flex-1 py-2 bg-transparent outline-none text-stone-800 placeholder:text-stone-300 tabular-nums" />
+      <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="What do you want?" className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-sm mb-2" />
+      <div className="flex items-center gap-1 px-3 bg-transparent border border-paper-400 rounded-notebook mb-2">
+        <span className="text-ink-300 text-sm">{C}</span>
+        <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" className="flex-1 py-2 bg-transparent outline-none text-ink placeholder:text-ink-300 tabular-nums" />
       </div>
-      <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Why? (optional)" className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm mb-3" />
+      <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Why? (optional)" className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-sm mb-3" />
       <div className="flex gap-2">
-        <button onClick={save} className="flex-1 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-medium">Save</button>
-        <button onClick={onCancel} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
-        <button onClick={onDelete} className="px-3 py-2 text-rose-500 hover:text-rose-700 text-sm"><Trash2 className="w-4 h-4" /></button>
+        <button onClick={save} className="flex-1 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-notebook text-[14px] font-display italic">Save</button>
+        <button onClick={onCancel} className="px-3 py-2 text-ink-500 hover:text-ink text-sm">Cancel</button>
+        <button onClick={onDelete} className="px-3 py-2 text-oxblood-400 hover:text-oxblood-500 text-sm"><Trash2 className="w-4 h-4" /></button>
       </div>
     </div>
   );
@@ -96,30 +96,30 @@ function TransactionEditor({ tx, C, categories, onSave, onCancel, onDelete }) {
   };
   return (
     <div className="bg-white rounded-2xl border-2 border-orange-300 shadow-sm p-4">
-      <div className="flex items-center gap-1 px-3 bg-stone-50 rounded-lg mb-2">
-        <span className="text-stone-400 text-sm">{C}</span>
-        <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" className="flex-1 py-2 bg-transparent outline-none text-stone-800 placeholder:text-stone-300 tabular-nums" />
+      <div className="flex items-center gap-1 px-3 bg-transparent border border-paper-400 rounded-notebook mb-2">
+        <span className="text-ink-300 text-sm">{C}</span>
+        <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" className="flex-1 py-2 bg-transparent outline-none text-ink placeholder:text-ink-300 tabular-nums" />
       </div>
-      <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What for?" className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm mb-3" />
+      <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What for?" className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-sm mb-3" />
       {tx.type === 'expense' && categories.length > 0 && (
         <div className="mb-3">
-          <div className="text-[10px] uppercase tracking-wider text-stone-400 font-semibold mb-1.5">Category</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-300 font-semibold mb-1.5">Category</div>
           <div className="flex flex-wrap gap-1.5">
-            <button onClick={() => setCategoryId(null)} className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${!categoryId ? 'bg-stone-200 text-stone-700' : 'bg-stone-50 text-stone-500 hover:bg-stone-100'}`}>No tag</button>
-            {categories.map((c) => <button key={c.id} onClick={() => setCategoryId(c.id)} className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${categoryId === c.id ? 'bg-orange-500 text-white' : 'bg-stone-50 text-stone-600 hover:bg-stone-100'}`}>{c.emoji} {c.name}</button>)}
+            <button onClick={() => setCategoryId(null)} className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${!categoryId ? 'bg-stone-200 text-ink' : 'bg-stone-50 text-ink-500 hover:bg-paper-200'}`}>No tag</button>
+            {categories.map((c) => <button key={c.id} onClick={() => setCategoryId(c.id)} className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${categoryId === c.id ? 'bg-orange-500 text-white' : 'bg-stone-50 text-ink-500 hover:bg-paper-200'}`}>{c.emoji} {c.name}</button>)}
           </div>
         </div>
       )}
       {tx.type === 'income' && (
-        <div className="flex gap-1 mb-3 bg-stone-100 p-1 rounded-lg">
-          <button onClick={() => setSource('salary')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition flex items-center justify-center gap-1 ${source === 'salary' ? 'bg-white text-emerald-600 shadow-sm' : 'text-stone-500'}`}><PiggyBank className="w-3 h-3" /> Salary</button>
-          <button onClick={() => setSource('side')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition flex items-center justify-center gap-1 ${source === 'side' ? 'bg-white text-amber-600 shadow-sm' : 'text-stone-500'}`}><Briefcase className="w-3 h-3" /> Side gig</button>
+        <div className="flex gap-1 mb-3 bg-paper-200 p-1 rounded-lg">
+          <button onClick={() => setSource('salary')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition flex items-center justify-center gap-1 ${source === 'salary' ? 'bg-white text-emerald-600 shadow-sm' : 'text-ink-500'}`}><PiggyBank className="w-3 h-3" /> Salary</button>
+          <button onClick={() => setSource('side')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition flex items-center justify-center gap-1 ${source === 'side' ? 'bg-white text-amber-600 shadow-sm' : 'text-ink-500'}`}><Briefcase className="w-3 h-3" /> Side gig</button>
         </div>
       )}
       <div className="flex gap-2">
-        <button onClick={save} className="flex-1 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium">Save</button>
-        <button onClick={onCancel} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
-        <button onClick={onDelete} className="px-3 py-2 text-rose-500 hover:text-rose-700 text-sm"><Trash2 className="w-4 h-4" /></button>
+        <button onClick={save} className="flex-1 px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook text-[14px] font-display italic">Save</button>
+        <button onClick={onCancel} className="px-3 py-2 text-ink-500 hover:text-ink text-sm">Cancel</button>
+        <button onClick={onDelete} className="px-3 py-2 text-oxblood-400 hover:text-oxblood-500 text-sm"><Trash2 className="w-4 h-4" /></button>
       </div>
     </div>
   );
@@ -224,18 +224,18 @@ export default function MoneyView(props) {
           <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center flex-shrink-0"><PiggyBank className="w-6 h-6 text-emerald-600" /></div>
           <div className="flex-1 min-w-0">
             <div className="text-xs uppercase tracking-wider text-emerald-700 font-semibold">Next paycheck</div>
-            <div className="text-lg font-semibold text-stone-800 tabular-nums">{fmtMoney(settings.salary, C)} <span className="text-sm font-normal text-stone-500">· {paydayLabel}</span></div>
+            <div className="text-lg font-semibold text-ink tabular-nums">{fmtMoney(settings.salary, C)} <span className="text-sm font-normal text-ink-500">· {paydayLabel}</span></div>
           </div>
           {daysToPayday <= 1 && <button onClick={logPaycheck} className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-xs font-medium whitespace-nowrap">Log it</button>}
         </div>
       ) : (
-        <button onClick={() => setShowSettings(true)} className="w-full bg-white rounded-2xl border border-dashed border-stone-300 p-4 hover:border-stone-400 transition flex items-center gap-3 text-left">
-          <PiggyBank className="w-5 h-5 text-stone-400" />
+        <button onClick={() => setShowSettings(true)} className="w-full bg-white rounded-2xl border border-dashed border-paper-400 p-4 hover:border-stone-400 transition flex items-center gap-3 text-left">
+          <PiggyBank className="w-5 h-5 text-ink-300" />
           <div className="flex-1">
-            <div className="text-sm font-medium text-stone-700">Set your monthly salary</div>
-            <div className="text-xs text-stone-500">Anchors the whole plan around when you get paid.</div>
+            <div className="text-sm font-medium text-ink">Set your monthly salary</div>
+            <div className="text-xs text-ink-500">Anchors the whole plan around when you get paid.</div>
           </div>
-          <ArrowRight className="w-4 h-4 text-stone-400" />
+          <ArrowRight className="w-4 h-4 text-ink-300" />
         </button>
       )}
 
@@ -244,7 +244,7 @@ export default function MoneyView(props) {
           <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center flex-shrink-0"><Briefcase className="w-6 h-6 text-amber-600" /></div>
           <div className="flex-1 min-w-0">
             <div className="text-xs uppercase tracking-wider text-amber-700 font-semibold">Side gigs this month</div>
-            <div className="text-lg font-semibold text-stone-800 tabular-nums">{fmtMoney(monthSideEarned, C)} <span className="text-sm font-normal text-stone-500">· {monthSideIncome.length} {monthSideIncome.length === 1 ? 'gig' : 'gigs'}</span></div>
+            <div className="text-lg font-semibold text-ink tabular-nums">{fmtMoney(monthSideEarned, C)} <span className="text-sm font-normal text-ink-500">· {monthSideIncome.length} {monthSideIncome.length === 1 ? 'gig' : 'gigs'}</span></div>
           </div>
           {!showSideAdd && <button onClick={() => setShowSideAdd(true)} className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1"><Plus className="w-3 h-3" /> Log gig</button>}
         </div>
@@ -252,73 +252,73 @@ export default function MoneyView(props) {
           <div className="mt-3 pt-3 border-t border-amber-200/60">
             <div className="flex gap-2 mb-2">
               <div className="flex items-center gap-1 px-3 bg-white rounded-lg flex-1">
-                <span className="text-stone-400 text-sm">{C}</span>
-                <input type="number" autoFocus placeholder="0" value={sideAmount} onChange={(e) => setSideAmount(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddSide()} className="flex-1 py-2 bg-transparent outline-none text-stone-800 placeholder:text-stone-300 tabular-nums" />
+                <span className="text-ink-300 text-sm">{C}</span>
+                <input type="number" autoFocus placeholder="0" value={sideAmount} onChange={(e) => setSideAmount(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddSide()} className="flex-1 py-2 bg-transparent outline-none text-ink placeholder:text-ink-300 tabular-nums" />
               </div>
-              <input type="text" placeholder="What gig? (optional)" value={sideNote} onChange={(e) => setSideNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddSide()} className="flex-[2] px-3 py-2 bg-white rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm" />
+              <input type="text" placeholder="What gig? (optional)" value={sideNote} onChange={(e) => setSideNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddSide()} className="flex-[2] px-3 py-2 bg-white rounded-lg outline-none text-ink placeholder:text-ink-300 text-sm" />
             </div>
             <div className="flex gap-2">
-              <button onClick={handleAddSide} disabled={!sideAmount} className="flex-1 px-3 py-2 bg-amber-500 hover:bg-amber-600 disabled:bg-stone-200 disabled:text-stone-400 text-white rounded-lg text-sm font-medium">Add gig income</button>
-              <button onClick={() => { setShowSideAdd(false); setSideAmount(''); setSideNote(''); }} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
+              <button onClick={handleAddSide} disabled={!sideAmount} className="flex-1 px-3 py-2 bg-amber-500 hover:bg-amber-600 disabled:bg-stone-200 disabled:text-ink-300 text-white rounded-notebook text-[14px] font-display italic">Add gig income</button>
+              <button onClick={() => { setShowSideAdd(false); setSideAmount(''); setSideNote(''); }} className="px-3 py-2 text-ink-500 hover:text-ink text-sm">Cancel</button>
             </div>
           </div>
         )}
       </div>
 
-      <div className="bg-white rounded-3xl border border-stone-200 shadow-sm p-6 relative">
-        <button onClick={() => setShowSettings(!showSettings)} className="absolute top-4 right-4 p-2 hover:bg-stone-100 rounded-lg text-stone-400 hover:text-stone-700 transition"><Settings className="w-4 h-4" /></button>
-        <div className="text-xs uppercase tracking-wider text-stone-500 font-semibold flex items-center gap-2"><Wallet className="w-3.5 h-3.5" /> This month</div>
+      <div className="pn-card p-6 relative">
+        <button onClick={() => setShowSettings(!showSettings)} className="absolute top-4 right-4 p-2 hover:bg-paper-200 rounded-lg text-ink-300 hover:text-ink transition"><Settings className="w-4 h-4" /></button>
+        <div className="text-xs uppercase tracking-wider text-ink-500 font-semibold flex items-center gap-2"><Wallet className="w-3.5 h-3.5" /> This month</div>
         <div className="mt-2 flex items-baseline gap-2 flex-wrap">
-          <span className="text-4xl font-semibold text-stone-800 tabular-nums">{fmtMoney(monthSpent, C)}</span>
-          {settings.salary && <span className="text-sm text-stone-400">/ {fmtMoney(settings.salary, C)} salary</span>}
+          <span className="text-4xl font-semibold text-ink tabular-nums">{fmtMoney(monthSpent, C)}</span>
+          {settings.salary && <span className="text-sm text-ink-300">/ {fmtMoney(settings.salary, C)} salary</span>}
         </div>
         {settings.salary && (
           <div className="mt-3">
-            <div className="h-2 bg-stone-100 rounded-full overflow-hidden">
+            <div className="h-2 bg-paper-200 rounded-full overflow-hidden">
               <div className={`h-full transition-all ${monthSpent > settings.salary ? 'bg-rose-500' : monthSpent / settings.salary > 0.8 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min((monthSpent / settings.salary) * 100, 100)}%` }} />
             </div>
-            <div className="mt-1.5 text-xs text-stone-500">
+            <div className="mt-1.5 text-xs text-ink-500">
               {monthSpent > settings.salary ? <span className="text-rose-600 font-medium">Over by {fmtMoney(monthSpent - settings.salary, C)}</span> : <span>{fmtMoney(settings.salary - monthSpent, C)} left of salary</span>}
             </div>
           </div>
         )}
-        <div className="mt-4 grid grid-cols-3 gap-2 pt-4 border-t border-stone-100">
-          <div><div className="text-[10px] uppercase tracking-wider text-stone-400">Today</div><div className="text-sm font-semibold text-stone-700 tabular-nums">{fmtMoney(todaySpent, C)}</div></div>
-          <div><div className="text-[10px] uppercase tracking-wider text-stone-400">Earned</div><div className="text-sm font-semibold text-emerald-600 tabular-nums">{fmtMoney(monthEarned, C)}</div></div>
-          <div><div className="text-[10px] uppercase tracking-wider text-stone-400">Side</div><div className="text-sm font-semibold text-amber-600 tabular-nums">{fmtMoney(monthSideEarned, C)}</div></div>
+        <div className="mt-4 grid grid-cols-3 gap-2 pt-4 border-t border-paper-300">
+          <div><div className="text-[10px] uppercase tracking-wider text-ink-300">Today</div><div className="text-sm font-semibold text-ink tabular-nums">{fmtMoney(todaySpent, C)}</div></div>
+          <div><div className="text-[10px] uppercase tracking-wider text-ink-300">Earned</div><div className="text-sm font-semibold text-emerald-600 tabular-nums">{fmtMoney(monthEarned, C)}</div></div>
+          <div><div className="text-[10px] uppercase tracking-wider text-ink-300">Side</div><div className="text-sm font-semibold text-amber-600 tabular-nums">{fmtMoney(monthSideEarned, C)}</div></div>
         </div>
         {showSettings && (
-          <div className="mt-4 pt-4 border-t border-stone-100 space-y-4">
+          <div className="mt-4 pt-4 border-t border-paper-300 space-y-4">
             <div>
-              <label className="text-sm text-stone-600 block mb-2">Currency</label>
+              <label className="text-sm text-ink-500 block mb-2">Currency</label>
               <div className="flex flex-wrap gap-1.5 items-center">
                 {CURRENCY_OPTIONS.map((sym) => (
-                  <button key={sym} onClick={() => updateSettings({ currency: sym })} className={`w-10 h-10 rounded-lg text-base font-semibold transition ${settings.currency === sym ? 'bg-orange-500 text-white shadow-sm' : 'bg-stone-100 hover:bg-stone-200 text-stone-700'}`}>{sym}</button>
+                  <button key={sym} onClick={() => updateSettings({ currency: sym })} className={`w-10 h-10 rounded-lg text-base font-semibold transition ${settings.currency === sym ? 'bg-orange-500 text-white shadow-sm' : 'bg-paper-200 hover:bg-paper-300 text-ink'}`}>{sym}</button>
                 ))}
-                <input type="text" maxLength={3} value={!CURRENCY_OPTIONS.includes(settings.currency) ? settings.currency : ''} onChange={(e) => updateSettings({ currency: e.target.value || '$' })} placeholder="other" className="w-16 h-10 px-2 bg-stone-50 border border-stone-200 rounded-lg outline-none text-stone-800 text-center text-sm placeholder:text-stone-300" />
+                <input type="text" maxLength={3} value={!CURRENCY_OPTIONS.includes(settings.currency) ? settings.currency : ''} onChange={(e) => updateSettings({ currency: e.target.value || '$' })} placeholder="other" className="w-16 h-10 px-2 bg-stone-50 border border-paper-400 rounded-lg outline-none text-ink text-center text-sm placeholder:text-ink-300" />
               </div>
             </div>
-            <div className="flex items-center justify-between gap-3"><label className="text-sm text-stone-600">Monthly salary</label><input type="number" placeholder="0" value={settings.salary || ''} onChange={(e) => updateSettings({ salary: e.target.value ? parseFloat(e.target.value) : null })} className="w-32 px-3 py-1.5 bg-stone-50 rounded-lg outline-none text-stone-800 text-right text-sm tabular-nums" /></div>
-            <div className="flex items-center justify-between gap-3"><label className="text-sm text-stone-600">Payday (day of month)</label><input type="number" min="1" max="31" placeholder="1-31" value={settings.salaryDay || ''} onChange={(e) => updateSettings({ salaryDay: e.target.value ? parseInt(e.target.value) : null })} className="w-20 px-3 py-1.5 bg-stone-50 rounded-lg outline-none text-stone-800 text-right text-sm" /></div>
-            <div className="flex items-center justify-between gap-3"><label className="text-sm text-stone-600">Cool-off days</label><input type="number" min="1" max="30" value={settings.coolOffDays || 7} onChange={(e) => updateSettings({ coolOffDays: parseInt(e.target.value) || 7 })} className="w-20 px-3 py-1.5 bg-stone-50 rounded-lg outline-none text-stone-800 text-right text-sm" /></div>
+            <div className="flex items-center justify-between gap-3"><label className="text-sm text-ink-500">Monthly salary</label><input type="number" placeholder="0" value={settings.salary || ''} onChange={(e) => updateSettings({ salary: e.target.value ? parseFloat(e.target.value) : null })} className="w-32 px-3 py-1.5 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink text-right text-sm tabular-nums" /></div>
+            <div className="flex items-center justify-between gap-3"><label className="text-sm text-ink-500">Payday (day of month)</label><input type="number" min="1" max="31" placeholder="1-31" value={settings.salaryDay || ''} onChange={(e) => updateSettings({ salaryDay: e.target.value ? parseInt(e.target.value) : null })} className="w-20 px-3 py-1.5 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink text-right text-sm" /></div>
+            <div className="flex items-center justify-between gap-3"><label className="text-sm text-ink-500">Cool-off days</label><input type="number" min="1" max="30" value={settings.coolOffDays || 7} onChange={(e) => updateSettings({ coolOffDays: parseInt(e.target.value) || 7 })} className="w-20 px-3 py-1.5 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink text-right text-sm" /></div>
           </div>
         )}
       </div>
 
       {settings.salary > 0 && (
-        <section className="bg-white rounded-2xl border border-stone-200 p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-2 mb-4"><Tag className="w-4 h-4" /> The plan</h2>
+        <section className="pn-card p-5">
+          <h2 className="text-sm uppercase tracking-[.15em] font-medium text-ink-500 flex items-center gap-2 mb-4"><Tag className="w-4 h-4" /> The plan</h2>
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between items-center py-1.5"><span className="text-stone-600">Income (salary)</span><span className="font-semibold text-emerald-600 tabular-nums">+{fmtMoney(settings.salary, C)}</span></div>
-            {monthSideEarned > 0 && <div className="flex justify-between items-center py-1.5"><span className="text-stone-600">Side gigs (this month)</span><span className="font-semibold text-amber-600 tabular-nums">+{fmtMoney(monthSideEarned, C)}</span></div>}
-            <div className="flex justify-between items-center py-1.5"><span className="text-stone-600">Fixed costs ({recurring.length})</span><span className="font-semibold text-stone-700 tabular-nums">−{fmtMoney(recurringMonthly, C)}</span></div>
-            <div className="flex justify-between items-center py-1.5"><span className="text-stone-600">Categories planned ({categories.length})</span><span className="font-semibold text-stone-700 tabular-nums">−{fmtMoney(categoriesPlanned, C)}</span></div>
-            <div className="flex justify-between items-center py-2 pt-3 border-t border-stone-100">
-              <span className={`font-semibold ${unallocated < 0 ? 'text-rose-600' : 'text-stone-800'}`}>{unallocated >= 0 ? 'Unallocated buffer' : 'Over-allocated'}</span>
+            <div className="flex justify-between items-center py-1.5"><span className="text-ink-500">Income (salary)</span><span className="font-semibold text-emerald-600 tabular-nums">+{fmtMoney(settings.salary, C)}</span></div>
+            {monthSideEarned > 0 && <div className="flex justify-between items-center py-1.5"><span className="text-ink-500">Side gigs (this month)</span><span className="font-semibold text-amber-600 tabular-nums">+{fmtMoney(monthSideEarned, C)}</span></div>}
+            <div className="flex justify-between items-center py-1.5"><span className="text-ink-500">Fixed costs ({recurring.length})</span><span className="font-semibold text-ink tabular-nums">−{fmtMoney(recurringMonthly, C)}</span></div>
+            <div className="flex justify-between items-center py-1.5"><span className="text-ink-500">Categories planned ({categories.length})</span><span className="font-semibold text-ink tabular-nums">−{fmtMoney(categoriesPlanned, C)}</span></div>
+            <div className="flex justify-between items-center py-2 pt-3 border-t border-paper-300">
+              <span className={`font-semibold ${unallocated < 0 ? 'text-rose-600' : 'text-ink'}`}>{unallocated >= 0 ? 'Unallocated buffer' : 'Over-allocated'}</span>
               <span className={`font-bold tabular-nums ${unallocated < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{fmtMoney(unallocated, C)}</span>
             </div>
           </div>
-          <div className="mt-4 h-3 bg-stone-100 rounded-full overflow-hidden flex">
+          <div className="mt-4 h-3 bg-paper-200 rounded-full overflow-hidden flex">
             <div className="bg-stone-400" style={{ width: `${Math.min(100, (recurringMonthly / settings.salary) * 100)}%` }} />
             <div className="bg-orange-400" style={{ width: `${Math.min(100, (categoriesPlanned / settings.salary) * 100)}%` }} />
             <div className="bg-emerald-300" style={{ width: `${Math.max(0, (unallocated / settings.salary) * 100)}%` }} />
@@ -326,29 +326,29 @@ export default function MoneyView(props) {
         </section>
       )}
 
-      <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-4">
-        <div className="flex gap-1 mb-3 bg-stone-100 p-1 rounded-lg">
-          <button onClick={() => setTxType('expense')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition ${txType === 'expense' ? 'bg-white text-rose-600 shadow-sm' : 'text-stone-500'}`}><TrendingDown className="w-3 h-3 inline mr-1" /> Expense</button>
-          <button onClick={() => setTxType('income')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition ${txType === 'income' ? 'bg-white text-emerald-600 shadow-sm' : 'text-stone-500'}`}><TrendingUp className="w-3 h-3 inline mr-1" /> Income</button>
+      <div className="pn-card p-4">
+        <div className="flex gap-1 mb-3 bg-paper-200 p-1 rounded-lg">
+          <button onClick={() => setTxType('expense')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition ${txType === 'expense' ? 'bg-white text-rose-600 shadow-sm' : 'text-ink-500'}`}><TrendingDown className="w-3 h-3 inline mr-1" /> Expense</button>
+          <button onClick={() => setTxType('income')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition ${txType === 'income' ? 'bg-white text-emerald-600 shadow-sm' : 'text-ink-500'}`}><TrendingUp className="w-3 h-3 inline mr-1" /> Income</button>
         </div>
         <div className="flex gap-2">
-          <div className="flex items-center gap-1 px-3 bg-stone-50 rounded-lg flex-1">
-            <span className="text-stone-400 text-sm">{C}</span>
-            <input type="number" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddTx()} className="flex-1 py-2.5 bg-transparent outline-none text-stone-800 placeholder:text-stone-300 tabular-nums" />
+          <div className="flex items-center gap-1 px-3 bg-transparent border border-paper-400 rounded-notebook flex-1">
+            <span className="text-ink-300 text-sm">{C}</span>
+            <input type="number" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddTx()} className="flex-1 py-2.5 bg-transparent outline-none text-ink placeholder:text-ink-300 tabular-nums" />
           </div>
-          <input type="text" placeholder="What for?" value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddTx()} className="flex-[2] px-3 py-2.5 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm" />
+          <input type="text" placeholder="What for?" value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddTx()} className="flex-[2] px-3 py-2.5 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-sm" />
         </div>
         {txType === 'income' && amount && (
-          <div className="flex gap-1 mt-3 bg-stone-100 p-1 rounded-lg">
-            <button onClick={() => setIncomeSource('salary')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition flex items-center justify-center gap-1 ${incomeSource === 'salary' ? 'bg-white text-emerald-600 shadow-sm' : 'text-stone-500'}`}><PiggyBank className="w-3 h-3" /> Salary</button>
-            <button onClick={() => setIncomeSource('side')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition flex items-center justify-center gap-1 ${incomeSource === 'side' ? 'bg-white text-amber-600 shadow-sm' : 'text-stone-500'}`}><Briefcase className="w-3 h-3" /> Side gig</button>
+          <div className="flex gap-1 mt-3 bg-paper-200 p-1 rounded-lg">
+            <button onClick={() => setIncomeSource('salary')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition flex items-center justify-center gap-1 ${incomeSource === 'salary' ? 'bg-white text-emerald-600 shadow-sm' : 'text-ink-500'}`}><PiggyBank className="w-3 h-3" /> Salary</button>
+            <button onClick={() => setIncomeSource('side')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition flex items-center justify-center gap-1 ${incomeSource === 'side' ? 'bg-white text-amber-600 shadow-sm' : 'text-ink-500'}`}><Briefcase className="w-3 h-3" /> Side gig</button>
           </div>
         )}
         {txType === 'expense' && categories.length > 0 && amount && (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            <button onClick={() => setTxCategoryId(null)} className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${!txCategoryId ? 'bg-stone-200 text-stone-700' : 'bg-stone-50 text-stone-500 hover:bg-stone-100'}`}>No tag</button>
+            <button onClick={() => setTxCategoryId(null)} className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${!txCategoryId ? 'bg-stone-200 text-ink' : 'bg-stone-50 text-ink-500 hover:bg-paper-200'}`}>No tag</button>
             {categories.map((c) => (
-              <button key={c.id} onClick={() => setTxCategoryId(c.id)} className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${txCategoryId === c.id ? 'bg-orange-500 text-white' : 'bg-stone-50 text-stone-600 hover:bg-stone-100'}`}>{c.emoji} {c.name}</button>
+              <button key={c.id} onClick={() => setTxCategoryId(c.id)} className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${txCategoryId === c.id ? 'bg-orange-500 text-white' : 'bg-stone-50 text-ink-500 hover:bg-paper-200'}`}>{c.emoji} {c.name}</button>
             ))}
           </div>
         )}
@@ -357,30 +357,30 @@ export default function MoneyView(props) {
 
       <section>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-2"><Tag className="w-4 h-4 text-orange-500" /> Budget categories</h2>
-          {!showAddCat && <button onClick={() => setShowAddCat(true)} className="text-sm text-orange-600 hover:text-orange-700 font-medium flex items-center gap-1"><Plus className="w-4 h-4" /> Add</button>}
+          <h2 className="text-sm uppercase tracking-[.15em] font-medium text-ink-500 flex items-center gap-2"><Tag className="w-4 h-4 text-orange-500" /> Budget categories</h2>
+          {!showAddCat && <button onClick={() => setShowAddCat(true)} className="text-sm text-oxblood-500 hover:text-oxblood-600 font-medium flex items-center gap-1"><Plus className="w-4 h-4" /> Add</button>}
         </div>
         {showAddCat && (
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 mb-3">
+          <div className="pn-card p-4 mb-3">
             <div className="flex gap-2 mb-2">
-              <input type="text" maxLength={2} placeholder="🛒" value={catEmoji} onChange={(e) => setCatEmoji(e.target.value)} className="w-14 px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 text-center" />
-              <input type="text" autoFocus placeholder="Category name (e.g. Groceries)" value={catName} onChange={(e) => setCatName(e.target.value)} className="flex-1 px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm" />
+              <input type="text" maxLength={2} placeholder="🛒" value={catEmoji} onChange={(e) => setCatEmoji(e.target.value)} className="w-14 px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink text-center" />
+              <input type="text" autoFocus placeholder="Category name (e.g. Groceries)" value={catName} onChange={(e) => setCatName(e.target.value)} className="flex-1 px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-sm" />
             </div>
-            <div className="flex items-center gap-1 px-3 bg-stone-50 rounded-lg mb-3">
-              <span className="text-stone-400 text-sm">{C}</span>
-              <input type="number" placeholder="Monthly budget" value={catAmount} onChange={(e) => setCatAmount(e.target.value)} className="flex-1 py-2 bg-transparent outline-none text-stone-800 placeholder:text-stone-300 tabular-nums" />
+            <div className="flex items-center gap-1 px-3 bg-transparent border border-paper-400 rounded-notebook mb-3">
+              <span className="text-ink-300 text-sm">{C}</span>
+              <input type="number" placeholder="Monthly budget" value={catAmount} onChange={(e) => setCatAmount(e.target.value)} className="flex-1 py-2 bg-transparent outline-none text-ink placeholder:text-ink-300 tabular-nums" />
             </div>
             <div className="flex gap-2">
-              <button onClick={handleAddCat} className="flex-1 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium">Add category</button>
-              <button onClick={() => { setShowAddCat(false); setCatName(''); setCatAmount(''); setCatEmoji(''); }} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
+              <button onClick={handleAddCat} className="flex-1 px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook text-[14px] font-display italic">Add category</button>
+              <button onClick={() => { setShowAddCat(false); setCatName(''); setCatAmount(''); setCatEmoji(''); }} className="px-3 py-2 text-ink-500 hover:text-ink text-sm">Cancel</button>
             </div>
           </div>
         )}
         {categories.length === 0 && !showAddCat ? (
-          <div className="bg-white/50 rounded-2xl border border-dashed border-stone-200 p-6 text-center">
-            <Tag className="w-6 h-6 text-stone-300 mx-auto" />
-            <p className="text-stone-500 text-sm mt-2">No categories yet.</p>
-            <p className="text-stone-400 text-xs mt-1">Plan envelopes like Groceries, Fun, Transport.</p>
+          <div className="bg-white/50 rounded-2xl border border-dashed border-paper-400 p-6 text-center">
+            <Tag className="w-6 h-6 text-ink-300 mx-auto" />
+            <p className="text-ink-500 text-sm mt-2">No categories yet.</p>
+            <p className="text-ink-300 text-xs mt-1">Plan envelopes like Groceries, Fun, Transport.</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -390,7 +390,7 @@ export default function MoneyView(props) {
               const over = pct > 1;
               const editing = editingCatId === c.id;
               return (
-                <div key={c.id} className="bg-white rounded-2xl border border-stone-200 p-4 group">
+                <div key={c.id} className="pn-card p-4 group">
                   {editing ? (
                     <CategoryEditor cat={c} C={C} onSave={(p) => { updateCategory(c.id, p); setEditingCatId(null); }} onCancel={() => setEditingCatId(null)} onDelete={() => { if (confirm(`Delete "${c.name}"?`)) { deleteCategory(c.id); setEditingCatId(null); } }} />
                   ) : (
@@ -398,12 +398,12 @@ export default function MoneyView(props) {
                       <div className="flex items-center gap-3 mb-2">
                         <span className="text-2xl">{c.emoji || '📁'}</span>
                         <div className="flex-1 min-w-0">
-                          <div className="font-medium text-stone-800 truncate">{c.name}</div>
-                          <div className="text-xs text-stone-500 tabular-nums">{fmtMoney(spent, C)} of {fmtMoney(c.plannedAmount, C)}{over && <span className="text-rose-600 font-medium ml-2">over by {fmtMoney(spent - c.plannedAmount, C)}</span>}</div>
+                          <div className="font-medium text-ink truncate">{c.name}</div>
+                          <div className="text-xs text-ink-500 tabular-nums">{fmtMoney(spent, C)} of {fmtMoney(c.plannedAmount, C)}{over && <span className="text-rose-600 font-medium ml-2">over by {fmtMoney(spent - c.plannedAmount, C)}</span>}</div>
                         </div>
-                        <button onClick={() => setEditingCatId(c.id)} className="opacity-0 group-hover:opacity-100 p-1.5 hover:bg-stone-100 rounded-lg text-stone-400 hover:text-stone-700 transition"><Edit2 className="w-3.5 h-3.5" /></button>
+                        <button onClick={() => setEditingCatId(c.id)} className="opacity-0 group-hover:opacity-100 p-1.5 hover:bg-paper-200 rounded-lg text-ink-300 hover:text-ink transition"><Edit2 className="w-3.5 h-3.5" /></button>
                       </div>
-                      <div className="h-2 bg-stone-100 rounded-full overflow-hidden">
+                      <div className="h-2 bg-paper-200 rounded-full overflow-hidden">
                         <div className={`h-full transition-all ${over ? 'bg-rose-500' : pct > 0.8 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(pct * 100, 100)}%` }} />
                       </div>
                     </>
@@ -412,9 +412,9 @@ export default function MoneyView(props) {
               );
             })}
             {uncategorizedSpend > 0 && (
-              <div className="bg-stone-50 rounded-2xl border border-stone-200 p-3 flex items-center justify-between text-sm">
-                <span className="text-stone-500">Untagged expenses</span>
-                <span className="font-medium text-stone-700 tabular-nums">{fmtMoney(uncategorizedSpend, C)}</span>
+              <div className="bg-stone-50 rounded-2xl border border-paper-400 p-3 flex items-center justify-between text-sm">
+                <span className="text-ink-500">Untagged expenses</span>
+                <span className="font-medium text-ink tabular-nums">{fmtMoney(uncategorizedSpend, C)}</span>
               </div>
             )}
           </div>
@@ -423,35 +423,35 @@ export default function MoneyView(props) {
 
       <section>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-2"><Bell className="w-4 h-4 text-orange-500" /> Fixed costs</h2>
-          {!showAddRecurring && <button onClick={() => setShowAddRecurring(true)} className="text-sm text-orange-600 hover:text-orange-700 font-medium flex items-center gap-1"><Plus className="w-4 h-4" /> Add</button>}
+          <h2 className="text-sm uppercase tracking-[.15em] font-medium text-ink-500 flex items-center gap-2"><Bell className="w-4 h-4 text-orange-500" /> Fixed costs</h2>
+          {!showAddRecurring && <button onClick={() => setShowAddRecurring(true)} className="text-sm text-oxblood-500 hover:text-oxblood-600 font-medium flex items-center gap-1"><Plus className="w-4 h-4" /> Add</button>}
         </div>
         {showAddRecurring && (
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 mb-3">
-            <input type="text" autoFocus placeholder="Rent, internet, subscription…" value={recName} onChange={(e) => setRecName(e.target.value)} className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm mb-2" />
+          <div className="pn-card p-4 mb-3">
+            <input type="text" autoFocus placeholder="Rent, internet, subscription…" value={recName} onChange={(e) => setRecName(e.target.value)} className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-sm mb-2" />
             <div className="flex gap-2 mb-1">
-              <div className="flex items-center gap-1 px-3 bg-stone-50 rounded-lg flex-1">
-                <span className="text-stone-400 text-sm">{C}</span>
-                <input type="number" placeholder="Amount" value={recAmount} onChange={(e) => setRecAmount(e.target.value)} className="flex-1 py-2 bg-transparent outline-none text-stone-800 placeholder:text-stone-300 tabular-nums" />
+              <div className="flex items-center gap-1 px-3 bg-transparent border border-paper-400 rounded-notebook flex-1">
+                <span className="text-ink-300 text-sm">{C}</span>
+                <input type="number" placeholder="Amount" value={recAmount} onChange={(e) => setRecAmount(e.target.value)} className="flex-1 py-2 bg-transparent outline-none text-ink placeholder:text-ink-300 tabular-nums" />
               </div>
-              <input type="number" min="1" max="31" placeholder="Day" value={recDay} onChange={(e) => setRecDay(e.target.value)} className="w-20 px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm text-center" />
+              <input type="number" min="1" max="31" placeholder="Day" value={recDay} onChange={(e) => setRecDay(e.target.value)} className="w-20 px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-sm text-center" />
             </div>
-            <div className="text-[10px] text-stone-400 mb-3 px-1">Day of month is optional — leave blank if it varies.</div>
-            <div className="flex gap-1 mb-3 bg-stone-100 p-1 rounded-lg">
-              <button onClick={() => setRecKind('bill')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition ${recKind === 'bill' ? 'bg-white text-stone-800 shadow-sm' : 'text-stone-500'}`}>Bill</button>
-              <button onClick={() => setRecKind('subscription')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition ${recKind === 'subscription' ? 'bg-white text-stone-800 shadow-sm' : 'text-stone-500'}`}>Subscription</button>
+            <div className="text-[10px] text-ink-300 mb-3 px-1">Day of month is optional — leave blank if it varies.</div>
+            <div className="flex gap-1 mb-3 bg-paper-200 p-1 rounded-lg">
+              <button onClick={() => setRecKind('bill')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition ${recKind === 'bill' ? 'bg-white text-ink shadow-sm' : 'text-ink-500'}`}>Bill</button>
+              <button onClick={() => setRecKind('subscription')} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition ${recKind === 'subscription' ? 'bg-white text-ink shadow-sm' : 'text-ink-500'}`}>Subscription</button>
             </div>
             <div className="flex gap-2">
-              <button onClick={handleAddRecurring} className="flex-1 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium">Add</button>
-              <button onClick={() => { setShowAddRecurring(false); setRecName(''); setRecAmount(''); setRecDay(''); setRecKind('bill'); }} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
+              <button onClick={handleAddRecurring} className="flex-1 px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook text-[14px] font-display italic">Add</button>
+              <button onClick={() => { setShowAddRecurring(false); setRecName(''); setRecAmount(''); setRecDay(''); setRecKind('bill'); }} className="px-3 py-2 text-ink-500 hover:text-ink text-sm">Cancel</button>
             </div>
           </div>
         )}
         {recurring.length === 0 && !showAddRecurring ? (
-          <div className="bg-white/50 rounded-2xl border border-dashed border-stone-200 p-6 text-center">
-            <Bell className="w-6 h-6 text-stone-300 mx-auto" />
-            <p className="text-stone-500 text-sm mt-2">No fixed costs tracked.</p>
-            <p className="text-stone-400 text-xs mt-1">Rent, utilities, subs — anything monthly.</p>
+          <div className="bg-white/50 rounded-2xl border border-dashed border-paper-400 p-6 text-center">
+            <Bell className="w-6 h-6 text-ink-300 mx-auto" />
+            <p className="text-ink-500 text-sm mt-2">No fixed costs tracked.</p>
+            <p className="text-ink-300 text-xs mt-1">Rent, utilities, subs — anything monthly.</p>
           </div>
         ) : (
           <>
@@ -465,21 +465,21 @@ export default function MoneyView(props) {
                 );
                 const hasNoDay = !r.dayOfMonth;
                 return (
-                  <div key={r.id} className="group bg-white rounded-2xl border border-stone-200 p-3.5 flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center flex-shrink-0 ${hasNoDay ? 'bg-stone-100 text-stone-500' : r.daysUntil <= 3 ? 'bg-orange-100 text-orange-700' : 'bg-stone-100 text-stone-600'}`}>
+                  <div key={r.id} className="group pn-card p-3.5 flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center flex-shrink-0 ${hasNoDay ? 'bg-paper-200 text-ink-500' : r.daysUntil <= 3 ? 'bg-orange-100 text-orange-700' : 'bg-paper-200 text-ink-500'}`}>
                       <div className="text-[10px] font-semibold leading-none">{hasNoDay ? 'mo' : r.daysUntil === 0 ? 'today' : `${r.daysUntil}d`}</div>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="font-medium text-stone-800 truncate">{r.name}</div>
-                      <div className="text-xs text-stone-400 capitalize">{r.kind}{r.dayOfMonth ? ` · day ${r.dayOfMonth}` : ' · monthly'}</div>
+                      <div className="font-medium text-ink truncate">{r.name}</div>
+                      <div className="text-xs text-ink-300 capitalize">{r.kind}{r.dayOfMonth ? ` · day ${r.dayOfMonth}` : ' · monthly'}</div>
                     </div>
-                    <div className="text-sm font-semibold text-stone-700 tabular-nums">{fmtMoney(r.amount, C)}</div>
-                    <button onClick={() => setEditingRecurringId(r.id)} className="opacity-0 group-hover:opacity-100 p-1.5 hover:bg-stone-100 rounded-lg text-stone-400 hover:text-stone-700 transition"><Edit2 className="w-3.5 h-3.5" /></button>
+                    <div className="text-sm font-semibold text-ink tabular-nums">{fmtMoney(r.amount, C)}</div>
+                    <button onClick={() => setEditingRecurringId(r.id)} className="opacity-0 group-hover:opacity-100 p-1.5 hover:bg-paper-200 rounded-lg text-ink-300 hover:text-ink transition"><Edit2 className="w-3.5 h-3.5" /></button>
                   </div>
                 );
               })}
             </div>
-            <div className="mt-3 px-4 py-2.5 bg-stone-100/60 rounded-xl text-xs text-stone-600 flex items-center justify-between">
+            <div className="mt-3 px-4 py-2.5 bg-paper-200/60 rounded-xl text-xs text-ink-500 flex items-center justify-between">
               <span>Total per month</span>
               <span className="font-semibold tabular-nums">{fmtMoney(recurringMonthly, C)}</span>
             </div>
@@ -489,8 +489,8 @@ export default function MoneyView(props) {
 
       <section>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-2"><ShoppingBag className="w-4 h-4 text-amber-500" /> Cool-off zone</h2>
-          {!showAddWish && <button onClick={() => setShowAddWish(true)} className="text-sm text-orange-600 hover:text-orange-700 font-medium flex items-center gap-1"><Plus className="w-4 h-4" /> Want it</button>}
+          <h2 className="text-sm uppercase tracking-[.15em] font-medium text-ink-500 flex items-center gap-2"><ShoppingBag className="w-4 h-4 text-amber-500" /> Cool-off zone</h2>
+          {!showAddWish && <button onClick={() => setShowAddWish(true)} className="text-sm text-oxblood-500 hover:text-oxblood-600 font-medium flex items-center gap-1"><Plus className="w-4 h-4" /> Want it</button>}
         </div>
         {showAddWish && (
           <div className="bg-white rounded-2xl border border-amber-200 shadow-sm p-4 mb-3">
@@ -498,23 +498,23 @@ export default function MoneyView(props) {
               <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
               <p className="text-xs text-amber-800">Park it here for {cool} days. If you still want it after, buy it.</p>
             </div>
-            <input type="text" autoFocus placeholder="What do you want?" value={wishName} onChange={(e) => setWishName(e.target.value)} className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm mb-2" />
-            <div className="flex items-center gap-1 px-3 bg-stone-50 rounded-lg mb-2">
-              <span className="text-stone-400 text-sm">{C}</span>
-              <input type="number" placeholder="0" value={wishAmount} onChange={(e) => setWishAmount(e.target.value)} className="flex-1 py-2 bg-transparent outline-none text-stone-800 placeholder:text-stone-300 tabular-nums" />
+            <input type="text" autoFocus placeholder="What do you want?" value={wishName} onChange={(e) => setWishName(e.target.value)} className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-sm mb-2" />
+            <div className="flex items-center gap-1 px-3 bg-transparent border border-paper-400 rounded-notebook mb-2">
+              <span className="text-ink-300 text-sm">{C}</span>
+              <input type="number" placeholder="0" value={wishAmount} onChange={(e) => setWishAmount(e.target.value)} className="flex-1 py-2 bg-transparent outline-none text-ink placeholder:text-ink-300 tabular-nums" />
             </div>
-            <input type="text" placeholder="Why? (optional)" value={wishNotes} onChange={(e) => setWishNotes(e.target.value)} className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm" />
+            <input type="text" placeholder="Why? (optional)" value={wishNotes} onChange={(e) => setWishNotes(e.target.value)} className="w-full px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink placeholder:text-ink-300 text-sm" />
             <div className="flex gap-2 mt-3">
-              <button onClick={handleAddWish} className="flex-1 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-medium">Park it</button>
-              <button onClick={() => { setShowAddWish(false); setWishName(''); setWishAmount(''); setWishNotes(''); }} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
+              <button onClick={handleAddWish} className="flex-1 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-notebook text-[14px] font-display italic">Park it</button>
+              <button onClick={() => { setShowAddWish(false); setWishName(''); setWishAmount(''); setWishNotes(''); }} className="px-3 py-2 text-ink-500 hover:text-ink text-sm">Cancel</button>
             </div>
           </div>
         )}
         {sortedWishlist.length === 0 && !showAddWish ? (
-          <div className="bg-white/50 rounded-2xl border border-dashed border-stone-200 p-6 text-center">
-            <ShoppingBag className="w-6 h-6 text-stone-300 mx-auto" />
-            <p className="text-stone-500 text-sm mt-2">No urges to cool off.</p>
-            <p className="text-stone-400 text-xs mt-1">Tempted to buy something? Park it here first.</p>
+          <div className="bg-white/50 rounded-2xl border border-dashed border-paper-400 p-6 text-center">
+            <ShoppingBag className="w-6 h-6 text-ink-300 mx-auto" />
+            <p className="text-ink-500 text-sm mt-2">No urges to cool off.</p>
+            <p className="text-ink-300 text-xs mt-1">Tempted to buy something? Park it here first.</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -529,30 +529,30 @@ export default function MoneyView(props) {
               const ready = days >= cool;
               const progress = Math.min(days / cool, 1);
               return (
-                <div key={w.id} className={`group bg-white rounded-2xl border ${ready ? 'border-emerald-200' : 'border-stone-200'} p-4`}>
+                <div key={w.id} className={`group bg-white rounded-2xl border ${ready ? 'border-emerald-200' : 'border-paper-400'} p-4`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
-                      <div className="font-medium text-stone-800">{w.name}</div>
-                      <div className="text-sm text-stone-500 tabular-nums">{fmtMoney(w.amount, C)}</div>
-                      {w.notes && <div className="text-xs text-stone-400 mt-1 italic">"{w.notes}"</div>}
+                      <div className="font-medium text-ink">{w.name}</div>
+                      <div className="text-sm text-ink-500 tabular-nums">{fmtMoney(w.amount, C)}</div>
+                      {w.notes && <div className="text-xs text-ink-300 mt-1 italic">"{w.notes}"</div>}
                     </div>
                     <div className="flex items-start gap-2 flex-shrink-0">
-                      <button onClick={() => setEditingWishId(w.id)} className="opacity-0 group-hover:opacity-100 p-1.5 hover:bg-stone-100 rounded-lg text-stone-400 hover:text-stone-700 transition"><Edit2 className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => setEditingWishId(w.id)} className="opacity-0 group-hover:opacity-100 p-1.5 hover:bg-paper-200 rounded-lg text-ink-300 hover:text-ink transition"><Edit2 className="w-3.5 h-3.5" /></button>
                       <div className={`text-xs font-medium px-2 py-1 rounded-lg ${ready ? 'bg-emerald-100 text-emerald-700' : days < 2 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`}>{ready ? '✓ cooled' : `${days}d / ${cool}d`}</div>
                     </div>
                   </div>
-                  <div className="mt-3 h-1.5 bg-stone-100 rounded-full overflow-hidden">
+                  <div className="mt-3 h-1.5 bg-paper-200 rounded-full overflow-hidden">
                     <div className={`h-full transition-all ${ready ? 'bg-emerald-500' : 'bg-amber-400'}`} style={{ width: `${progress * 100}%` }} />
                   </div>
                   {ready ? (
                     <div className="flex gap-2 mt-3">
                       <button onClick={() => buyFromWishlist(w.id)} className="flex-1 px-3 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-xs font-medium">Still want it · log purchase</button>
-                      <button onClick={() => deleteWishlist(w.id)} className="flex-1 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium">Urge passed · drop</button>
+                      <button onClick={() => deleteWishlist(w.id)} className="flex-1 px-3 py-2 bg-paper-200 hover:bg-paper-300 text-ink rounded-lg text-xs font-medium">Urge passed · drop</button>
                     </div>
                   ) : (
-                    <div className="mt-3 text-xs text-stone-500 flex items-center justify-between">
+                    <div className="mt-3 text-xs text-ink-500 flex items-center justify-between">
                       <span>Wait it out · {cool - days}d to go</span>
-                      <button onClick={() => deleteWishlist(w.id)} className="text-stone-400 hover:text-rose-600"><X className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => deleteWishlist(w.id)} className="text-ink-300 hover:text-rose-600"><X className="w-3.5 h-3.5" /></button>
                     </div>
                   )}
                 </div>
@@ -564,8 +564,8 @@ export default function MoneyView(props) {
 
       {transactions.length > 0 && (
         <section>
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-500 mb-3 flex items-center gap-2"><Clock className="w-4 h-4" /> Recent</h2>
-          <div className="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100">
+          <h2 className="text-sm uppercase tracking-[.15em] font-medium text-ink-500 mb-3 flex items-center gap-2"><Clock className="w-4 h-4" /> Recent</h2>
+          <div className="pn-card divide-y divide-paper-300">
             {(showAllTx ? transactions : transactions.slice(0, 8)).map((t) => {
               if (editingTxId === t.id) return (
                 <div key={t.id} className="p-4">
@@ -583,23 +583,23 @@ export default function MoneyView(props) {
                     {t.type === 'expense' ? <TrendingDown className="w-3.5 h-3.5" /> : isSide ? <Briefcase className="w-3.5 h-3.5" /> : <TrendingUp className="w-3.5 h-3.5" />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-stone-800 text-sm truncate flex items-center gap-2 flex-wrap">
+                    <div className="text-ink text-sm truncate flex items-center gap-2 flex-wrap">
                       {t.note || (t.type === 'expense' ? 'Expense' : isSide ? 'Side gig' : 'Income')}
-                      {cat && <span className="text-[10px] bg-stone-100 text-stone-600 px-1.5 py-0.5 rounded-full whitespace-nowrap">{cat.emoji} {cat.name}</span>}
+                      {cat && <span className="text-[10px] bg-paper-200 text-ink-500 px-1.5 py-0.5 rounded-full whitespace-nowrap">{cat.emoji} {cat.name}</span>}
                       {isSide && <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full whitespace-nowrap">side</span>}
                     </div>
-                    <div className="text-xs text-stone-400">{new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div>
+                    <div className="text-xs text-ink-300">{new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div>
                   </div>
-                  <div className={`text-sm font-semibold tabular-nums ${t.type === 'expense' ? 'text-stone-800' : isSide ? 'text-amber-600' : 'text-emerald-600'}`}>{t.type === 'expense' ? '−' : '+'}{fmtMoney(t.amount, C)}</div>
+                  <div className={`text-sm font-semibold tabular-nums ${t.type === 'expense' ? 'text-ink' : isSide ? 'text-amber-600' : 'text-emerald-600'}`}>{t.type === 'expense' ? '−' : '+'}{fmtMoney(t.amount, C)}</div>
                   <div className="flex gap-1">
-                    <button onClick={() => setEditingTxId(t.id)} className="opacity-0 group-hover:opacity-100 p-1 hover:bg-stone-200 rounded text-stone-400 hover:text-stone-700 transition"><Edit2 className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => { if (confirm('Delete this transaction?')) deleteTransaction(t.id); }} className="opacity-0 group-hover:opacity-100 p-1 hover:bg-stone-200 rounded text-stone-400 hover:text-rose-600 transition"><X className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => setEditingTxId(t.id)} className="opacity-0 group-hover:opacity-100 p-1 hover:bg-paper-300 rounded text-ink-300 hover:text-ink transition"><Edit2 className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => { if (confirm('Delete this transaction?')) deleteTransaction(t.id); }} className="opacity-0 group-hover:opacity-100 p-1 hover:bg-paper-300 rounded text-ink-300 hover:text-rose-600 transition"><X className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
               );
             })}
           </div>
-          {transactions.length > 8 && <button onClick={() => setShowAllTx(!showAllTx)} className="mt-3 w-full text-center text-sm text-stone-500 hover:text-stone-700 py-2">{showAllTx ? 'Show less' : `Show all ${transactions.length}`}</button>}
+          {transactions.length > 8 && <button onClick={() => setShowAllTx(!showAllTx)} className="mt-3 w-full text-center text-sm text-ink-500 hover:text-ink py-2">{showAllTx ? 'Show less' : `Show all ${transactions.length}`}</button>}
         </section>
       )}
     </div>

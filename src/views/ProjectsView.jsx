@@ -6,8 +6,8 @@ import { formatTimeShort } from '../lib/helpers';
 function Stat({ label, value, color }) {
   return (
     <div className="text-center">
-      <div className={`text-lg font-semibold tabular-nums ${color}`}>{value}</div>
-      <div className="text-[10px] uppercase tracking-wider text-stone-400">{label}</div>
+      <div className={`text-[18px] font-mono tabular-nums ${color}`}>{value}</div>
+      <div className="eyebrow">{label}</div>
     </div>
   );
 }
@@ -15,28 +15,31 @@ function Stat({ label, value, color }) {
 function ProjectTaskRow({ task, onClick, onToggleStatus }) {
   const isDone = task.status === 'done';
   const statusColors = {
-    inbox: 'bg-stone-100 text-stone-600',
-    today: 'bg-orange-100 text-orange-700',
-    later: 'bg-amber-50 text-amber-700',
-    done: 'bg-emerald-100 text-emerald-700',
+    inbox:  'bg-paper-200 text-ink-500',
+    today:  'bg-oxblood-50 text-oxblood-500',
+    later:  'bg-paper-200 text-ink-500 italic',
+    done:   'bg-paper-200 text-oxblood-400',
   };
   return (
-    <div className="group bg-white rounded-2xl border border-stone-200 hover:border-stone-300 hover:shadow-sm transition">
-      <div className="p-3 flex items-center gap-3">
-        <button onClick={(e) => { e.stopPropagation(); onToggleStatus(isDone ? 'today' : 'done'); }} className={`w-6 h-6 rounded-full border-2 ${isDone ? 'bg-emerald-500 border-emerald-500' : 'border-stone-300 hover:border-emerald-400'} flex items-center justify-center flex-shrink-0 transition`}>
-          <Check className={`w-3.5 h-3.5 ${isDone ? 'text-white' : 'text-transparent group-hover:text-stone-300'} transition`} />
+    <div className="group py-2 border-b border-paper-300/60">
+      <div className="px-2 flex items-center gap-3">
+        <button
+          onClick={(e) => { e.stopPropagation(); onToggleStatus(isDone ? 'today' : 'done'); }}
+          className={`w-5 h-5 rounded-[2px] border flex items-center justify-center flex-shrink-0 transition ${isDone ? 'bg-oxblood-500 border-oxblood-500 text-paper' : 'border-ink-500 hover:border-oxblood-500 text-transparent hover:text-paper'}`}
+        >
+          <Check className="w-3 h-3" />
         </button>
         <button onClick={onClick} className="flex-1 min-w-0 text-left">
-          <div className={`text-sm flex items-center gap-2 flex-wrap ${isDone ? 'text-stone-400 line-through' : 'text-stone-800'}`}>
-            {task.scheduledTime && <span className="text-xs font-semibold text-orange-600 tabular-nums">{formatTimeShort(task.scheduledTime)}</span>}
+          <div className={`text-[14px] flex items-center gap-2 flex-wrap ${isDone ? 'text-ink-300 line-through' : 'text-ink'}`}>
+            {task.scheduledTime && <span className="font-mono text-[11px] text-oxblood-500 tabular-nums">{formatTimeShort(task.scheduledTime)}</span>}
             <span>{task.text}</span>
           </div>
           <div className="flex items-center gap-1.5 mt-1">
-            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${statusColors[task.status]}`}>{task.status}</span>
-            {task.priority && <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${task.priority === 'high' ? 'bg-rose-100 text-rose-700' : task.priority === 'medium' ? 'bg-amber-100 text-amber-700' : 'bg-stone-100 text-stone-500'}`}>{task.priority}</span>}
+            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${statusColors[task.status]}`}>{task.status}</span>
+            {task.priority && <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-display italic ${task.priority === 'high' ? 'bg-oxblood-50 text-oxblood-500' : 'bg-paper-200 text-ink-500'}`}>{task.priority}</span>}
           </div>
         </button>
-        <Edit2 className="w-3.5 h-3.5 text-stone-300 opacity-0 group-hover:opacity-100 transition" />
+        <Edit2 className="w-3 h-3 text-ink-300 opacity-0 group-hover:opacity-100 transition" />
       </div>
     </div>
   );
@@ -61,15 +64,12 @@ function ProjectDetail({ project, tasks, onBack, editing, setEditing, updateProj
     inbox: projectTasks.filter((t) => t.status === 'inbox'),
     today: projectTasks.filter((t) => t.status === 'today'),
     later: projectTasks.filter((t) => t.status === 'later'),
-    done: projectTasks.filter((t) => t.status === 'done'),
+    done:  projectTasks.filter((t) => t.status === 'done'),
   };
   const filterMap = {
     all: projectTasks,
     active: [...byStatus.today, ...byStatus.inbox, ...byStatus.later],
-    inbox: byStatus.inbox,
-    today: byStatus.today,
-    later: byStatus.later,
-    done: byStatus.done,
+    inbox: byStatus.inbox, today: byStatus.today, later: byStatus.later, done: byStatus.done,
   };
   const filtered = filterMap[filter] || projectTasks;
 
@@ -86,61 +86,63 @@ function ProjectDetail({ project, tasks, onBack, editing, setEditing, updateProj
     setEditing(false);
   };
 
+  const inputClass = "px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink text-sm";
+
   return (
     <div className="space-y-4">
-      <button onClick={onBack} className="text-sm text-stone-500 hover:text-stone-700 flex items-center gap-1">
-        <ChevronLeft className="w-4 h-4" /> Back to projects
+      <button onClick={onBack} className="font-display italic text-[13px] text-ink-500 hover:text-ink flex items-center gap-1">
+        <ChevronLeft className="w-3.5 h-3.5" /> back to projects
       </button>
 
       {editing ? (
-        <div className="bg-white rounded-2xl border-2 border-orange-300 shadow-sm p-4 space-y-2">
+        <div className="pn-card p-4 space-y-2">
           <div className="flex gap-2">
-            <input type="text" maxLength={2} value={editEmoji} onChange={(e) => setEditEmoji(e.target.value)} className="w-14 px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 text-center" />
-            <input type="text" value={editName} onChange={(e) => setEditName(e.target.value)} className="flex-1 px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 text-sm" />
+            <input type="text" maxLength={2} value={editEmoji} onChange={(e) => setEditEmoji(e.target.value)} className={`${inputClass} w-14 text-center`} />
+            <input type="text" value={editName} onChange={(e) => setEditName(e.target.value)} className={`${inputClass} flex-1 font-display italic text-[18px]`} />
           </div>
-          <textarea placeholder="Description" value={editDesc} onChange={(e) => setEditDesc(e.target.value)} rows={3} className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm resize-none" />
+          <textarea placeholder="Description" value={editDesc} onChange={(e) => setEditDesc(e.target.value)} rows={3} className={`${inputClass} w-full font-body italic resize-none`} />
           <div className="flex gap-2 pt-2">
-            <button onClick={saveProject} className="flex-1 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium">Save</button>
-            <button onClick={() => setEditing(false)} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
-            <button onClick={deleteProject} className="px-3 py-2 text-rose-500 hover:text-rose-700 text-sm"><Trash2 className="w-4 h-4" /></button>
+            <button onClick={saveProject} className="flex-1 px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook font-display italic text-[14px]">Save</button>
+            <button onClick={() => setEditing(false)} className="px-3 py-2 text-ink-300 hover:text-ink text-sm font-display italic">Cancel</button>
+            <button onClick={deleteProject} className="px-3 py-2 text-oxblood-400 hover:text-oxblood-500"><Trash2 className="w-4 h-4" /></button>
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-stone-200 p-4 group">
+        <div className="group">
           <div className="flex items-start gap-3">
             <span className="text-3xl flex-shrink-0">{project.emoji}</span>
             <div className="flex-1 min-w-0">
-              <div className="text-xl font-semibold text-stone-800">{project.name}</div>
-              {project.description && <div className="text-sm text-stone-500 mt-1">{project.description}</div>}
+              <h1 className="font-display italic text-[28px] text-ink">{project.name}</h1>
+              {project.description && <div className="text-[13px] text-ink-500 mt-1 italic">{project.description}</div>}
             </div>
-            <button onClick={() => setEditing(true)} className="p-2 hover:bg-stone-100 rounded-lg text-stone-400 hover:text-stone-700 transition opacity-0 group-hover:opacity-100">
+            <button onClick={() => setEditing(true)} className="p-1.5 text-ink-300 hover:text-ink transition opacity-0 group-hover:opacity-100">
               <Edit2 className="w-4 h-4" />
             </button>
           </div>
-          <div className="mt-3 grid grid-cols-4 gap-2 pt-3 border-t border-stone-100">
-            <Stat label="Inbox" value={byStatus.inbox.length} color="text-stone-600" />
-            <Stat label="Today" value={byStatus.today.length} color="text-orange-600" />
-            <Stat label="Later" value={byStatus.later.length} color="text-stone-500" />
-            <Stat label="Done" value={byStatus.done.length} color="text-emerald-600" />
+          <div className="mt-4 grid grid-cols-4 gap-2 pt-4 border-t border-paper-400">
+            <Stat label="Inbox" value={byStatus.inbox.length} color="text-ink-500" />
+            <Stat label="Today" value={byStatus.today.length} color="text-oxblood-500" />
+            <Stat label="Later" value={byStatus.later.length} color="text-ink-500" />
+            <Stat label="Done" value={byStatus.done.length} color="text-oxblood-400" />
           </div>
         </div>
       )}
 
       {showAddTask ? (
-        <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-4">
-          <input type="text" autoFocus placeholder="New task in this project" value={taskInput} onChange={(e) => setTaskInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddTask()} className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 text-sm" />
-          <div className="flex gap-2 mt-3">
-            <button onClick={handleAddTask} className="flex-1 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium">Add</button>
-            <button onClick={() => { setShowAddTask(false); setTaskInput(''); }} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
+        <div className="pn-card p-3">
+          <input type="text" autoFocus placeholder="New task in this project" value={taskInput} onChange={(e) => setTaskInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddTask()} className={`${inputClass} w-full`} />
+          <div className="flex gap-2 mt-2">
+            <button onClick={handleAddTask} className="flex-1 px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook font-display italic text-[14px]">Add</button>
+            <button onClick={() => { setShowAddTask(false); setTaskInput(''); }} className="px-3 py-2 text-ink-300 hover:text-ink text-sm font-display italic">Cancel</button>
           </div>
         </div>
       ) : (
-        <button onClick={() => setShowAddTask(true)} className="w-full bg-white border border-dashed border-stone-300 hover:border-orange-300 rounded-2xl p-3 text-sm text-stone-500 hover:text-orange-600 transition flex items-center justify-center gap-1.5">
-          <Plus className="w-4 h-4" /> Add task to project
+        <button onClick={() => setShowAddTask(true)} className="w-full border border-dashed border-paper-400 hover:border-oxblood-500 rounded-notebook py-2 text-[13px] text-ink-500 hover:text-oxblood-500 transition font-display italic flex items-center justify-center gap-1">
+          <Plus className="w-3.5 h-3.5" /> add task to this project
         </button>
       )}
 
-      <div className="flex gap-1 bg-white rounded-xl border border-stone-200 p-1 overflow-x-auto">
+      <div className="flex gap-1 overflow-x-auto pb-1">
         {[
           { id: 'active', label: 'Active' },
           { id: 'today', label: `Today (${byStatus.today.length})` },
@@ -149,18 +151,18 @@ function ProjectDetail({ project, tasks, onBack, editing, setEditing, updateProj
           { id: 'done', label: `Done (${byStatus.done.length})` },
           { id: 'all', label: 'All' },
         ].map((f) => (
-          <button key={f.id} onClick={() => setFilter(f.id)} className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${filter === f.id ? 'bg-orange-500 text-white' : 'text-stone-500 hover:bg-stone-100'}`}>
+          <button key={f.id} onClick={() => setFilter(f.id)} className={`px-3 py-1 rounded-notebook text-[12px] font-display italic whitespace-nowrap transition ${filter === f.id ? 'bg-oxblood-500 text-paper' : 'text-ink-500 hover:text-ink border border-paper-400'}`}>
             {f.label}
           </button>
         ))}
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white/50 rounded-2xl border border-dashed border-stone-200 p-6 text-center text-sm text-stone-500">
+        <div className="text-center text-[13px] text-ink-300 italic py-4">
           No tasks here. {filter === 'done' ? "Get to it." : "Add one above."}
         </div>
       ) : (
-        <div className="space-y-2">
+        <div>
           {filtered.map((t) => {
             if (editingTaskId === t.id) {
               return (
@@ -211,64 +213,66 @@ export default function ProjectsView({ projects, tasks, openProjectId, setOpenPr
     );
   }
 
+  const inputClass = "px-3 py-2 bg-transparent border border-paper-400 rounded-notebook outline-none text-ink text-sm";
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-2">
-          <Folder className="w-4 h-4" /> Projects
-        </h2>
+    <div className="space-y-6">
+      <div className="flex items-baseline justify-between">
+        <h1 className="font-display italic text-[28px] text-ink flex items-center gap-3">
+          <Folder className="w-5 h-5 text-oxblood-500" /> Projects
+        </h1>
         {!showAdd && (
-          <button onClick={() => setShowAdd(true)} className="text-sm text-orange-600 hover:text-orange-700 font-medium flex items-center gap-1">
-            <Plus className="w-4 h-4" /> New project
+          <button onClick={() => setShowAdd(true)} className="font-display italic text-oxblood-500 hover:text-oxblood-600 text-[14px] flex items-center gap-1">
+            <Plus className="w-3.5 h-3.5" /> New project
           </button>
         )}
       </div>
 
       {showAdd && (
-        <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-2">
+        <div className="pn-card p-4 space-y-2">
           <div className="flex gap-2">
-            <input type="text" maxLength={2} placeholder="📁" value={emoji} onChange={(e) => setEmoji(e.target.value)} className="w-14 px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 text-center" />
-            <input type="text" autoFocus placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} className="flex-1 px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm" />
+            <input type="text" maxLength={2} placeholder="📁" value={emoji} onChange={(e) => setEmoji(e.target.value)} className={`${inputClass} w-14 text-center`} />
+            <input type="text" autoFocus placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} className={`${inputClass} flex-1 font-display italic text-[16px]`} />
           </div>
-          <textarea placeholder="Short description (optional)" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className="w-full px-3 py-2 bg-stone-50 rounded-lg outline-none text-stone-800 placeholder:text-stone-400 text-sm resize-none" />
-          <div className="flex gap-2">
-            <button onClick={handleAdd} className="flex-1 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium">Create</button>
-            <button onClick={() => { setShowAdd(false); setName(''); setEmoji(''); setDescription(''); }} className="px-3 py-2 text-stone-500 hover:text-stone-700 text-sm">Cancel</button>
+          <textarea placeholder="Short description (optional)" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className={`${inputClass} w-full font-body italic resize-none`} />
+          <div className="flex gap-2 pt-1">
+            <button onClick={handleAdd} className="flex-1 px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook font-display italic text-[14px]">Create</button>
+            <button onClick={() => { setShowAdd(false); setName(''); setEmoji(''); setDescription(''); }} className="px-3 py-2 text-ink-300 hover:text-ink text-sm font-display italic">Cancel</button>
           </div>
         </div>
       )}
 
       {projects.length === 0 && !showAdd ? (
-        <div className="bg-white/50 rounded-2xl border border-dashed border-stone-200 p-8 text-center">
-          <Folder className="w-6 h-6 text-stone-300 mx-auto" />
-          <p className="text-stone-500 text-sm mt-2">No projects yet.</p>
-          <p className="text-stone-400 text-xs mt-1">Group related tasks together. Track progress per project.</p>
+        <div className="pn-card px-6 py-8 text-center">
+          <Folder className="w-6 h-6 text-ink-300 mx-auto" />
+          <p className="font-display italic text-[15px] text-ink mt-2">No projects yet.</p>
+          <p className="text-[12px] text-ink-300 mt-1 italic">Group related tasks together. Track progress per project.</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div>
           {projects.map((p) => {
             const projectTasks = tasks.filter((t) => t.projectId === p.id);
             const done = projectTasks.filter((t) => t.status === 'done').length;
             const total = projectTasks.length;
             const pct = total > 0 ? done / total : 0;
             return (
-              <button key={p.id} onClick={() => setOpenProjectId(p.id)} className="w-full text-left bg-white hover:shadow-sm border border-stone-200 hover:border-stone-300 rounded-2xl p-4 transition group">
+              <button key={p.id} onClick={() => setOpenProjectId(p.id)} className="w-full text-left py-4 border-b border-paper-400 transition group">
                 <div className="flex items-center gap-3">
                   <span className="text-2xl flex-shrink-0">{p.emoji}</span>
                   <div className="flex-1 min-w-0">
-                    <div className="font-medium text-stone-800 truncate">{p.name}</div>
-                    {p.description && <div className="text-xs text-stone-500 mt-0.5 line-clamp-1">{p.description}</div>}
+                    <div className="font-display italic text-[18px] text-ink truncate">{p.name}</div>
+                    {p.description && <div className="text-[12px] text-ink-500 mt-0.5 line-clamp-1 italic">{p.description}</div>}
                   </div>
-                  <ChevronRight className="w-4 h-4 text-stone-300 group-hover:text-stone-500 flex-shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-ink-300 group-hover:text-ink flex-shrink-0" />
                 </div>
                 {total > 0 && (
-                  <div className="mt-3">
-                    <div className="flex items-center justify-between text-xs text-stone-500 mb-1.5">
+                  <div className="mt-2">
+                    <div className="flex items-center justify-between text-[11px] text-ink-500 mb-1 font-mono tabular-nums">
                       <span>{done} of {total} done</span>
-                      <span className="tabular-nums">{Math.round(pct * 100)}%</span>
+                      <span>{Math.round(pct * 100)}%</span>
                     </div>
-                    <div className="h-1.5 bg-stone-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-gradient-to-r from-emerald-400 to-emerald-500 transition-all" style={{ width: `${pct * 100}%` }} />
+                    <div className="h-px bg-paper-400 relative overflow-hidden">
+                      <div className="absolute top-0 left-0 h-px bg-oxblood-500" style={{ width: `${pct * 100}%` }} />
                     </div>
                   </div>
                 )}
