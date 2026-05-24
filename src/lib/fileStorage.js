@@ -286,3 +286,84 @@ export async function syncAllFromLocalStorage() {
 export function suppressMirror(flag) {
   _suppressMirror = !!flag;
 }
+
+// ===== Attachments =====
+//
+// Layout inside the connected folder:
+//   attachments/
+//     <entityKey>/         e.g. "books", "notes"
+//       <entityId>/        e.g. "b-xyz123"
+//         <attachmentId>-<filename>
+//
+// We never overwrite — every attachment lives at its own path. Deletes are
+// per-file. The directory tree is created lazily on first write.
+
+const ATTACH_ROOT = 'attachments';
+
+async function getOrCreateDir(parent, name) {
+  return parent.getDirectoryHandle(name, { create: true });
+}
+
+async function getDir(parent, name) {
+  try {
+    return await parent.getDirectoryHandle(name);
+  } catch (e) {
+    if (e.name === 'NotFoundError') return null;
+    throw e;
+  }
+}
+
+/**
+ * Write the bytes of `file` into the connected folder.
+ * @param entityKey  e.g. 'books'
+ * @param entityId   e.g. 'b-abc'
+ * @param filename   e.g. 'a-xyz-Book.pdf'
+ * @param file       File or Blob
+ * @returns relative path string (for storing in the entity payload)
+ */
+export async function writeAttachment(entityKey, entityId, filename, file) {
+  if (!dirHandle) throw new Error('No connected folder');
+  const root = await getOrCreateDir(dirHandle, ATTACH_ROOT);
+  const byKind = await getOrCreateDir(root, entityKey);
+  const byEntity = await getOrCreateDir(byKind, entityId);
+  const fh = await byEntity.getFileHandle(filename, { create: true });
+  const writable = await fh.createWritable();
+  await writable.write(file);
+  await writable.close();
+  return `${ATTACH_ROOT}/${entityKey}/${entityId}/${filename}`;
+}
+
+/** Returns a Blob for the attachment, or null if missing / folder disconnected. */
+export async function readAttachmentBlob(entityKey, entityId, filename) {
+  if (!dirHandle) return null;
+  const root = await getDir(dirHandle, ATTACH_ROOT);
+  if (!root) return null;
+  const byKind = await getDir(root, entityKey);
+  if (!byKind) return null;
+  const byEntity = await getDir(byKind, entityId);
+  if (!byEntity) return null;
+  try {
+    const fh = await byEntity.getFileHandle(filename);
+    return await fh.getFile();
+  } catch (e) {
+    if (e.name === 'NotFoundError') return null;
+    console.error('[fileStorage] attachment read failed', filename, e);
+    return null;
+  }
+}
+
+/** Best-effort delete of one attachment file. Silent if already gone. */
+export async function deleteAttachment(entityKey, entityId, filename) {
+  if (!dirHandle || !filename) return;
+  const root = await getDir(dirHandle, ATTACH_ROOT);
+  if (!root) return;
+  const byKind = await getDir(root, entityKey);
+  if (!byKind) return;
+  const byEntity = await getDir(byKind, entityId);
+  if (!byEntity) return;
+  try {
+    await byEntity.removeEntry(filename);
+  } catch (e) {
+    if (e.name !== 'NotFoundError') console.error('[fileStorage] attachment delete failed', filename, e);
+  }
+}

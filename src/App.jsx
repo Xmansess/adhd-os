@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { uid, todayKey } from './lib/helpers';
+import { uid, todayKey, blocksForDate } from './lib/helpers';
 import { safeGet, safeSet, getSavedAt, KEYS, DEFAULT_TIME_BLOCKS } from './lib/storage';
 import { computeCredits } from './lib/credits';
 import * as fs from './lib/fileStorage';
@@ -42,6 +42,9 @@ export default function App() {
   const [moneySettings, setMoneySettings] = useState({ currency: '$', salary: null, salaryDay: null, coolOffDays: 7 });
   const [focus, setFocus] = useState({ status: 'idle', startedAt: null, endTime: null, totalSeconds: 25 * 60, taskId: null, sessionsToday: 0, sessionDate: todayKey() });
   const [playlists, setPlaylists] = useState([]);
+  // Per-day overrides for time blocks: { [yyyy-mm-dd]: { blocks: [...] } }.
+  // Falls back to the `timeBlocks` template when a date has no entry.
+  const [dayPlans, setDayPlans] = useState({});
   const [trash, setTrash] = useState([]);
 
   // === UI-only state ===
@@ -78,13 +81,13 @@ export default function App() {
         // If granted, safeGet() will prefer disk; if not (or unsupported), it falls back to localStorage.
         await fs.tryRestore().catch(() => {});
 
-        const [t, h, n, f, tx, rc, wl, cat, ms, pr, bk, gl, t3, tb, bp, gp, pl, tr] = await Promise.all([
+        const [t, h, n, f, tx, rc, wl, cat, ms, pr, bk, gl, t3, tb, bp, gp, pl, dp, tr] = await Promise.all([
           safeGet(KEYS.tasks), safeGet(KEYS.habits), safeGet(KEYS.notes), safeGet(KEYS.focus),
           safeGet(KEYS.transactions), safeGet(KEYS.recurring), safeGet(KEYS.wishlist),
           safeGet(KEYS.categories), safeGet(KEYS.moneySettings), safeGet(KEYS.projects),
           safeGet(KEYS.books), safeGet(KEYS.goals), safeGet(KEYS.top3), safeGet(KEYS.timeBlocks),
           safeGet(KEYS.bookProgress), safeGet(KEYS.goalProgress), safeGet(KEYS.playlists),
-          safeGet(KEYS.trash),
+          safeGet(KEYS.dayPlans), safeGet(KEYS.trash),
         ]);
         if (cancelled) return;
         if (t) {
@@ -110,6 +113,7 @@ export default function App() {
         if (bp) setBookProgress(bp);
         if (gp) setGoalProgress(gp);
         if (pl) setPlaylists(pl);
+        if (dp && typeof dp === 'object') setDayPlans(dp);
         if (tr) {
           // Auto-purge any trash entries older than 7 days on load.
           const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
@@ -168,6 +172,7 @@ export default function App() {
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.bookProgress, bookProgress); }, [bookProgress]);
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.goalProgress, goalProgress); }, [goalProgress]);
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.playlists, playlists); }, [playlists]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.dayPlans, dayPlans); }, [dayPlans]);
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.trash, trash); }, [trash]);
 
   // Periodic trash cleanup — entries older than 7 days are purged. Runs on
@@ -276,16 +281,74 @@ export default function App() {
   };
 
   // === Habit ops ===
-  const addHabit = (name, purpose = '') => {
+  // addHabit accepts the legacy (name, purpose) call signature and a richer
+  // opts form: addHabit(name, { purpose, blockId, daysOfWeek, subSteps }).
+  const addHabit = (name, purposeOrOpts = '') => {
     if (!name.trim()) return;
-    setHabits((prev) => [...prev, { id: uid(), name: name.trim(), purpose: purpose.trim(), completions: {} }]);
+    const opts = typeof purposeOrOpts === 'string'
+      ? { purpose: purposeOrOpts }
+      : (purposeOrOpts || {});
+    setHabits((prev) => [...prev, {
+      id: uid(),
+      name: name.trim(),
+      purpose: (opts.purpose || '').trim(),
+      completions: {},
+      blockId: opts.blockId || null,
+      daysOfWeek: opts.daysOfWeek || null,
+      subSteps: opts.subSteps || null,
+    }]);
   };
   const updateHabit = (id, patch) => setHabits((prev) => prev.map((h) => (h.id === id ? { ...h, ...patch } : h)));
+
+  // Toggle the whole habit done/undone for a given day. Preserves sub-step
+  // state when flipping done off (ticking off "all done" leaves the steps as
+  // they were so the user can keep editing the routine).
   const toggleHabit = (id, dKey) => {
     setHabits((prev) => prev.map((h) => {
       if (h.id !== id) return h;
-      const c = { ...h.completions };
-      if (c[dKey]) delete c[dKey]; else c[dKey] = true;
+      const c = { ...(h.completions || {}) };
+      const raw = c[dKey];
+      const wasDone = raw === true || !!raw?.done;
+      if (wasDone) {
+        // Un-done. If there were sub-steps, keep their state but clear done.
+        if (raw && raw.subSteps && Object.keys(raw.subSteps).length > 0) {
+          c[dKey] = { subSteps: raw.subSteps };
+        } else {
+          delete c[dKey];
+        }
+      } else {
+        // Mark done. If the habit has sub-steps, mark them all done too so
+        // the UI doesn't show "0/4" next to a checked box.
+        const subSteps = {};
+        (h.subSteps || []).forEach((s) => { subSteps[s.id] = true; });
+        c[dKey] = { done: true, subSteps };
+      }
+      return { ...h, completions: c };
+    }));
+  };
+
+  // Toggle a single sub-step of a habit's routine for the given day. Auto-flips
+  // the main habit's `done` flag when every sub-step is checked (so the +5
+  // credit fires at the right moment) and back off if any sub-step is unchecked.
+  const toggleHabitSubStep = (habitId, stepId, dKey) => {
+    setHabits((prev) => prev.map((h) => {
+      if (h.id !== habitId) return h;
+      const c = { ...(h.completions || {}) };
+      const raw = c[dKey];
+      const current = (raw === true)
+        ? { done: true, subSteps: Object.fromEntries((h.subSteps || []).map((s) => [s.id, true])) }
+        : (raw || { done: false, subSteps: {} });
+      const subSteps = { ...(current.subSteps || {}) };
+      if (subSteps[stepId]) delete subSteps[stepId]; else subSteps[stepId] = true;
+      const stepIds = (h.subSteps || []).map((s) => s.id);
+      const allDone = stepIds.length > 0 && stepIds.every((sid) => subSteps[sid]);
+      if (allDone) {
+        c[dKey] = { done: true, subSteps };
+      } else if (Object.keys(subSteps).length === 0) {
+        delete c[dKey];
+      } else {
+        c[dKey] = { subSteps };
+      }
       return { ...h, completions: c };
     }));
   };
@@ -467,6 +530,25 @@ export default function App() {
     setBooks((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'done', finishedAt: Date.now() } : b)));
   const returnToBacklog = (id) =>
     setBooks((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'backlog' } : b)));
+  // Unified status setter used by drag-and-drop. Handles the startedAt /
+  // finishedAt bookkeeping so the timeline stays accurate when dragging a
+  // book from finished back to reading, etc.
+  const setBookStatus = (id, status) => {
+    setBooks((prev) => prev.map((b) => {
+      if (b.id !== id) return b;
+      const patch = { status };
+      if (status === 'reading') {
+        patch.startedAt = b.startedAt || Date.now();
+        patch.finishedAt = null;
+      } else if (status === 'done') {
+        patch.finishedAt = Date.now();
+      } else if (status === 'backlog') {
+        patch.startedAt = null;
+        patch.finishedAt = null;
+      }
+      return { ...b, ...patch };
+    }));
+  };
 
   // Record reading done for today: advance currentPage by dailyGoalPages, mark progress.
   // bookProgress[date][bookId] is { pages: N, finishedHere: bool }.
@@ -796,6 +878,21 @@ export default function App() {
   const tk = todayKey();
   const bookProgressToday = bookProgress[tk] || {};
   const subgoalDoneToday = goalProgress[tk] || {};
+  // Today's effective blocks: per-day override if present, otherwise template.
+  const blocksToday = blocksForDate(dayPlans, timeBlocks, tk);
+  // Save today's plan as an override. `null` deletes the override (back to template).
+  const setBlocksForToday = (next) => {
+    setDayPlans((prev) => {
+      const out = { ...(prev || {}) };
+      if (next === null) {
+        delete out[tk];
+      } else {
+        out[tk] = { blocks: next };
+      }
+      return out;
+    });
+  };
+  const hasTodayOverride = !!dayPlans?.[tk]?.blocks;
 
   return (
     <div className="min-h-screen text-ink">
@@ -804,15 +901,19 @@ export default function App() {
         {/* Notebook margin rule running the full page */}
         <div className="hidden md:block absolute left-12 top-0 bottom-0 border-l border-oxblood-100 pointer-events-none" />
         <div className="max-w-3xl mx-auto px-14 pt-12 pb-16 relative">
-          <Header now={now} credits={credits} timeBlocks={timeBlocks} />
+          <Header now={now} credits={credits} timeBlocks={blocksToday}
+            habits={habits} tasks={tasks} transactions={transactions} />
           <div className="mt-10">
             {tab === 'today' && (
               <TodayView
                 tasks={tasks} todayTasks={todayTasks} laterTasks={laterTasks} doneToday={doneToday}
-                habits={habits} projects={projects} credits={credits} timeBlocks={timeBlocks}
+                habits={habits} projects={projects} credits={credits} timeBlocks={blocksToday}
+                templateTimeBlocks={timeBlocks} setTimeBlocks={setTimeBlocks}
+                setBlocksForToday={setBlocksForToday} hasTodayOverride={hasTodayOverride}
                 books={books} goals={goals} bookProgressToday={bookProgressToday} subgoalDoneToday={subgoalDoneToday}
                 addTask={addTask} updateTask={updateTask} deleteTask={deleteTask}
                 setTab={setTab} addHabitAsTask={addHabitAsTask}
+                toggleHabit={toggleHabit} toggleHabitSubStep={toggleHabitSubStep}
                 top3={top3} toggleTop3={toggleTop3}
                 recordReadingDone={recordReadingDone} recordReadingUndo={recordReadingUndo}
                 completeSubgoalForToday={completeSubgoalForToday} uncompleteSubgoalForToday={uncompleteSubgoalForToday}
@@ -827,7 +928,8 @@ export default function App() {
             )}
             {tab === 'books' && (
               <BooksView books={books} addBook={addBook} updateBook={updateBook} deleteBook={deleteBook}
-                startReading={startReading} finishBook={finishBook} returnToBacklog={returnToBacklog} />
+                startReading={startReading} finishBook={finishBook} returnToBacklog={returnToBacklog}
+                setBookStatus={setBookStatus} />
             )}
             {tab === 'education' && (
               <EducationView goals={goals} addGoal={addGoal} updateGoal={updateGoal} deleteGoal={deleteGoal}
@@ -836,7 +938,10 @@ export default function App() {
                 openGoalId={openGoalId} setOpenGoalId={setOpenGoalId} />
             )}
             {tab === 'habits' && (
-              <HabitsView habits={habits} addHabit={addHabit} updateHabit={updateHabit} toggleHabit={toggleHabit} deleteHabit={deleteHabit} addHabitAsTask={addHabitAsTask} tasks={tasks} />
+              <HabitsView habits={habits} addHabit={addHabit} updateHabit={updateHabit}
+                toggleHabit={toggleHabit} toggleHabitSubStep={toggleHabitSubStep}
+                deleteHabit={deleteHabit} addHabitAsTask={addHabitAsTask}
+                timeBlocks={timeBlocks} tasks={tasks} />
             )}
             {tab === 'projects' && (
               <ProjectsView projects={projects} tasks={tasks} openProjectId={openProjectId} setOpenProjectId={setOpenProjectId}

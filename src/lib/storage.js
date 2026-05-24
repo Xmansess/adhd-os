@@ -24,6 +24,7 @@ export const KEYS = {
   bookProgress:  'adhd-os:book-progress',  // { [yyyy-mm-dd]: { [bookId]: pagesRead } }
   goalProgress:  'adhd-os:goal-progress',  // { [yyyy-mm-dd]: { [subgoalId]: true } }
   playlists:     'adhd-os:playlists',
+  dayPlans:      'adhd-os:day-plans',     // per-day block overrides: { [yyyy-mm-dd]: { blocks: [...] } }
   trash:         'adhd-os:trash',
   // Trash entries: { id, kind, payload, context?, deletedAt }
   // Where kind ∈ task | note | book | habit | project | goal | subgoal |

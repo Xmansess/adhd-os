@@ -1,10 +1,14 @@
 import { useMemo, useState } from 'react';
 import {
   Plus, Sun, Inbox, ArrowRight, Sparkles, Check, Star, BookOpen, GraduationCap,
-  Repeat, Clock, ChevronDown, ChevronRight, X, FileText,
+  Repeat, Clock, ChevronDown, ChevronRight, X, FileText, ListChecks, Calendar, RotateCcw,
 } from 'lucide-react';
 import TaskRow from '../components/TaskRow';
-import { todayKey, currentTimeBlock } from '../lib/helpers';
+import TimeBlockEditor from '../components/TimeBlockEditor';
+import DayCalendar from '../components/DayCalendar';
+import {
+  todayKey, currentTimeBlock, isCompletionDone, isHabitActiveOnDate, getHabitSubProgress,
+} from '../lib/helpers';
 import { getCalibration, fmtMins, realisticMinutes, getActualMinutes } from '../lib/estimate';
 
 // One unified "today item" shape used for display + completion routing.
@@ -28,11 +32,41 @@ function pickBlockForTask(task, blocks) {
 export default function TodayView(props) {
   const {
     tasks, todayTasks, laterTasks, doneToday, habits, projects, credits, timeBlocks,
+    templateTimeBlocks, setTimeBlocks, setBlocksForToday, hasTodayOverride,
     books, goals, bookProgressToday, recordReadingDone, recordReadingUndo,
     addTask, updateTask, deleteTask, setTab, addHabitAsTask, top3, toggleTop3,
     completeSubgoalForToday, uncompleteSubgoalForToday, subgoalDoneToday, now,
     notes, openNoteFromTask, moveItemToBlock,
+    toggleHabit, toggleHabitSubStep,
   } = props;
+
+  const [showDayPlanEditor, setShowDayPlanEditor] = useState(false);
+  const [editorMode, setEditorMode] = useState('calendar'); // 'list' | 'calendar'
+  // Local working copy while editing — only commits to dayPlans / timeBlocks
+  // when the user presses "Save for today" or "Save as default".
+  const [draftBlocks, setDraftBlocks] = useState(null);
+  const openDayPlanEditor = () => {
+    setDraftBlocks(timeBlocks);
+    setShowDayPlanEditor(true);
+  };
+  const closeDayPlanEditor = () => {
+    setShowDayPlanEditor(false);
+    setDraftBlocks(null);
+  };
+  const saveForToday = () => {
+    if (setBlocksForToday) setBlocksForToday(draftBlocks);
+    closeDayPlanEditor();
+  };
+  const saveAsDefault = () => {
+    if (setTimeBlocks) setTimeBlocks(draftBlocks);
+    // Wipe today's override so the new template shows through.
+    if (setBlocksForToday) setBlocksForToday(null);
+    closeDayPlanEditor();
+  };
+  const revertToDefault = () => {
+    if (!confirm("Drop today's custom plan and use the default template?")) return;
+    if (setBlocksForToday) setBlocksForToday(null);
+  };
 
   const [quickInput, setQuickInput] = useState('');
   const [quickBlockId, setQuickBlockId] = useState('');
@@ -61,7 +95,8 @@ export default function TodayView(props) {
   const completeTask = (id) => updateTask(id, { status: 'done', completedAt: Date.now() });
   const uncompleteTask = (id) => updateTask(id, { status: 'today', completedAt: null });
 
-  // Items per block
+  // Items per block. Tasks, books, subgoals AND habits (when blocked + active today)
+  // all share one bucket so the rendered day reads as a single timeline.
   const grouped = useMemo(() => {
     const out = {};
     timeBlocks.forEach((b) => { out[b.id] = []; });
@@ -88,8 +123,20 @@ export default function TodayView(props) {
       });
     });
 
+    // Habits with a block + active today (per daysOfWeek) render inline as
+    // routines. Habits without a block live in the "Habits to add to today"
+    // nudge section below — same as before.
+    const todayKStr = todayKey();
+    (habits || []).forEach((h) => {
+      if (!h.blockId) return;
+      if (!isHabitActiveOnDate(h, now)) return;
+      const k = out[h.blockId] !== undefined ? h.blockId : '__unassigned__';
+      const done = isCompletionDone(h.completions?.[todayKStr]);
+      out[k].push({ kind: 'habit', habit: h, doneToday: done, id: 'h-' + h.id });
+    });
+
     return out;
-  }, [todayTasks, books, goals, timeBlocks, bookProgressToday, subgoalDoneToday]);
+  }, [todayTasks, books, goals, habits, timeBlocks, bookProgressToday, subgoalDoneToday, now]);
 
   const totalItems =
     Object.values(grouped).reduce((sum, arr) => sum + arr.length, 0);
@@ -118,7 +165,20 @@ export default function TodayView(props) {
 
   const currentBlock = currentTimeBlock(timeBlocks, now);
   const todayK = todayKey();
-  const habitsForToday = habits.filter((h) => !h.completions[todayK] && !tasks.find((t) => t.fromHabitId === h.id && t.status === 'today'));
+  // Every habit active today (per its daysOfWeek), in HabitsView order. Powers
+  // the "Today's habits" checklist strip — a quick top-of-page place to tick
+  // off daily routines without scrolling to find their block.
+  const habitsForChecklist = habits.filter((h) => isHabitActiveOnDate(h, now));
+  // Nudge section: habits without a block + not done + not already a task. Now
+  // redundant with the checklist strip but kept as a compact prompt for habits
+  // the user might want to convert into a full task today (e.g. "add to today").
+  const habitsForToday = habits.filter((h) => {
+    if (!isHabitActiveOnDate(h, now)) return false;
+    if (h.blockId && timeBlocks.find((b) => b.id === h.blockId)) return false;
+    if (isCompletionDone(h.completions?.[todayK])) return false;
+    if (tasks.find((t) => t.fromHabitId === h.id && t.status === 'today')) return false;
+    return true;
+  });
 
   return (
     <div className="space-y-10">
@@ -168,6 +228,20 @@ export default function TodayView(props) {
         )}
       </div>
 
+      {/* TODAY'S HABITS — quick checklist strip. Renders whenever the user has
+          any habits at all; if today's day-of-week filter excludes all of them,
+          the strip shows an empty-state line so it isn't silently invisible. */}
+      {habits.length > 0 && (
+        <DailyHabitsStrip
+          habits={habitsForChecklist}
+          allHabitCount={habits.length}
+          timeBlocks={timeBlocks}
+          toggleHabit={toggleHabit}
+          toggleHabitSubStep={toggleHabitSubStep}
+          setTab={setTab}
+        />
+      )}
+
       {/* TOP 3 — written intentions */}
       <section>
         <div className="flex items-baseline justify-between mb-3">
@@ -206,15 +280,79 @@ export default function TodayView(props) {
 
       {/* TIME BLOCKS — journal entries */}
       <section>
-        <div className="flex items-baseline justify-between mb-3">
-          <h2 className="font-display italic text-[22px] font-medium text-ink">The day, in entries</h2>
-          <button
-            onClick={() => setTab('settings')}
-            className="font-display italic text-[12px] text-ink-300 hover:text-ink"
-          >
-            configure →
-          </button>
+        <div className="flex items-baseline justify-between mb-3 flex-wrap gap-2">
+          <h2 className="font-display italic text-[22px] font-medium text-ink">
+            The day, in entries
+            {hasTodayOverride && (
+              <span className="ml-2 font-mono not-italic text-[10px] uppercase tracking-[.15em] text-oxblood-500">
+                custom today
+              </span>
+            )}
+          </h2>
+          <div className="flex items-center gap-3 text-[12px]">
+            {hasTodayOverride && (
+              <button
+                onClick={revertToDefault}
+                className="font-display italic text-ink-300 hover:text-ink flex items-center gap-1"
+                title="Drop today's override and fall back to the default template"
+              >
+                <RotateCcw className="w-3 h-3" /> use default
+              </button>
+            )}
+            <button
+              onClick={openDayPlanEditor}
+              className="font-display italic text-oxblood-500 hover:text-oxblood-600 flex items-center gap-1"
+            >
+              <Calendar className="w-3 h-3" /> edit today's plan
+            </button>
+          </div>
         </div>
+
+        {showDayPlanEditor && draftBlocks && (
+          <div className="pn-card p-4 mb-4" style={{ borderColor: 'var(--pn-accent-soft)' }}>
+            <div className="flex items-baseline justify-between mb-3 gap-2 flex-wrap">
+              <div>
+                <div className="font-display italic text-[16px] text-ink">Edit today's plan</div>
+                <div className="text-[11px] text-ink-300 italic">
+                  Customize blocks for {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}. Save just for today, or update your default template.
+                </div>
+              </div>
+              {/* List/Calendar toggle */}
+              <div className="inline-flex border border-paper-400 rounded-notebook overflow-hidden">
+                <button
+                  onClick={() => setEditorMode('calendar')}
+                  className={`px-3 py-1 text-[11px] font-display italic transition ${editorMode === 'calendar' ? 'bg-oxblood-500 text-paper' : 'bg-transparent text-ink-500 hover:text-ink'}`}
+                >Calendar</button>
+                <button
+                  onClick={() => setEditorMode('list')}
+                  className={`px-3 py-1 text-[11px] font-display italic transition ${editorMode === 'list' ? 'bg-oxblood-500 text-paper' : 'bg-transparent text-ink-500 hover:text-ink'}`}
+                >List</button>
+              </div>
+            </div>
+
+            {editorMode === 'calendar' ? (
+              <DayCalendar blocks={draftBlocks} setBlocks={setDraftBlocks} />
+            ) : (
+              <TimeBlockEditor blocks={draftBlocks} setBlocks={setDraftBlocks} />
+            )}
+
+            <div className="flex gap-2 mt-3 pt-3 border-t border-paper-300/60 flex-wrap">
+              <button
+                onClick={saveForToday}
+                className="flex-1 min-w-[140px] px-3 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook font-display italic text-[13px]"
+              >Save for today only</button>
+              <button
+                onClick={saveAsDefault}
+                className="flex-1 min-w-[140px] px-3 py-2 border border-paper-400 hover:border-ink text-ink rounded-notebook font-display italic text-[13px] transition"
+              >Save as default template</button>
+              <button
+                onClick={closeDayPlanEditor}
+                className="px-3 py-2 text-ink-300 hover:text-ink text-sm font-display italic"
+              >Cancel</button>
+            </div>
+          </div>
+        )}
+
         <DayPlannedSummary todayTasks={todayTasks} tasks={tasks} />
 
         {totalItems === 0 ? (
@@ -255,6 +393,8 @@ export default function TodayView(props) {
                 recordReadingUndo={recordReadingUndo}
                 completeSubgoalForToday={completeSubgoalForToday}
                 uncompleteSubgoalForToday={uncompleteSubgoalForToday}
+                toggleHabit={toggleHabit}
+                toggleHabitSubStep={toggleHabitSubStep}
                 notes={notes}
                 openNoteFromTask={openNoteFromTask}
                 allTasks={tasks}
@@ -285,6 +425,8 @@ export default function TodayView(props) {
                 recordReadingUndo={recordReadingUndo}
                 completeSubgoalForToday={completeSubgoalForToday}
                 uncompleteSubgoalForToday={uncompleteSubgoalForToday}
+                toggleHabit={toggleHabit}
+                toggleHabitSubStep={toggleHabitSubStep}
                 notes={notes}
                 openNoteFromTask={openNoteFromTask}
                 allTasks={tasks}
@@ -370,12 +512,141 @@ export default function TodayView(props) {
   );
 }
 
+// === Today's habits strip ===
+// Compact checklist of every habit active today (per daysOfWeek), regardless
+// of whether it has a block. Sits near the top of the Do view so daily routines
+// are the first thing to tick — like a morning checklist.
+//
+// Habits with sub-steps show progress (e.g. "2/4") and expand inline; their
+// main checkbox ticks every step at once. Block names render as faint tags
+// so the user keeps the time-of-day context without scrolling.
+function DailyHabitsStrip({ habits, allHabitCount, timeBlocks, toggleHabit, toggleHabitSubStep, setTab }) {
+  const todayK = todayKey();
+  const [expandedId, setExpandedId] = useState(null);
+
+  // Sort: not-done first (by block start, then habit name); done at the bottom.
+  const blockOrder = (h) => {
+    if (!h.blockId) return 99999;
+    const b = timeBlocks.find((x) => x.id === h.blockId);
+    if (!b) return 99998;
+    const [hr, mn] = (b.start || '00:00').split(':').map(Number);
+    return hr * 60 + mn;
+  };
+  const isDone = (h) => isCompletionDone(h.completions?.[todayK]);
+  const sorted = [...habits].sort((a, b) => {
+    const ad = isDone(a) ? 1 : 0;
+    const bd = isDone(b) ? 1 : 0;
+    if (ad !== bd) return ad - bd;
+    return blockOrder(a) - blockOrder(b);
+  });
+
+  const doneCount = sorted.filter(isDone).length;
+
+  // Empty state: user has habits, but none are scheduled for today's day-of-week.
+  // Better than a silently absent section — explain *why* it's empty.
+  if (sorted.length === 0) {
+    return (
+      <section>
+        <div className="flex items-baseline justify-between mb-2">
+          <h2 className="font-display italic text-[20px] font-medium text-ink flex items-center gap-2">
+            <Repeat className="w-4 h-4 text-oxblood-500" /> Today's habits
+          </h2>
+        </div>
+        <p className="font-body italic text-[12px] text-ink-500">
+          You have {allHabitCount} habit{allHabitCount === 1 ? '' : 's'}, but none are scheduled for today's day of the week.
+          {setTab && (
+            <> <button onClick={() => setTab('habits')} className="text-oxblood-500 hover:text-oxblood-600 font-display italic">Edit schedule →</button></>
+          )}
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section>
+      <div className="flex items-baseline justify-between mb-2">
+        <h2 className="font-display italic text-[20px] font-medium text-ink flex items-center gap-2">
+          <Repeat className="w-4 h-4 text-oxblood-500" /> Today's habits
+        </h2>
+        <span className="font-mono text-[10px] text-ink-300 tracking-[.15em] uppercase tabular-nums">
+          {doneCount} / {sorted.length}
+        </span>
+      </div>
+      <div>
+        {sorted.map((h) => {
+          const done = isDone(h);
+          const sub = getHabitSubProgress(h, todayK);
+          const hasSubs = sub.total > 0;
+          const block = h.blockId && timeBlocks.find((b) => b.id === h.blockId);
+          const expanded = expandedId === h.id;
+          const completion = h.completions?.[todayK];
+          const subStepDone = (sid) => {
+            if (completion === true) return true;
+            if (!completion) return false;
+            return !!completion.subSteps?.[sid];
+          };
+          return (
+            <div key={h.id} className="border-b border-paper-300/60">
+              <div className="group flex items-center gap-3 py-2">
+                <button
+                  onClick={() => toggleHabit(h.id, todayK)}
+                  className={`w-5 h-5 rounded-[2px] border flex items-center justify-center flex-shrink-0 transition ${done ? 'bg-oxblood-500 border-oxblood-500 text-paper' : 'border-ink-500 text-transparent hover:border-oxblood-500 hover:text-paper'}`}
+                  title={done ? 'Mark not done' : 'Mark done'}
+                >
+                  <Check className="w-3 h-3" />
+                </button>
+                <button
+                  onClick={() => hasSubs && setExpandedId(expanded ? null : h.id)}
+                  className={`flex-1 text-left flex items-baseline gap-2 flex-wrap ${hasSubs ? 'cursor-pointer' : 'cursor-default'}`}
+                >
+                  <span className={`text-[14px] ${done ? 'text-ink-300 line-through' : 'text-ink'}`}>{h.name}</span>
+                  {block && (
+                    <span className="font-display italic text-[11px] text-ink-300 flex items-center gap-1">
+                      <Clock className="w-2.5 h-2.5" /> {block.label}
+                    </span>
+                  )}
+                  {hasSubs && (
+                    <span className="font-mono text-[10px] text-ink-300 tabular-nums flex items-center gap-0.5">
+                      {sub.done}/{sub.total}
+                      {expanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                    </span>
+                  )}
+                </button>
+              </div>
+              {hasSubs && expanded && (
+                <div className="ml-8 pb-2 space-y-0.5">
+                  {h.subSteps.map((s) => {
+                    const sd = subStepDone(s.id);
+                    return (
+                      <button
+                        key={s.id}
+                        onClick={() => toggleHabitSubStep && toggleHabitSubStep(h.id, s.id, todayK)}
+                        className="flex items-center gap-2 w-full text-left py-0.5 group/sub"
+                      >
+                        <span className={`w-3.5 h-3.5 rounded-[2px] border flex items-center justify-center transition ${sd ? 'bg-oxblood-500 border-oxblood-500 text-paper' : 'border-ink-500 text-transparent group-hover/sub:border-oxblood-500'}`}>
+                          <Check className="w-2 h-2" />
+                        </span>
+                        <span className={`text-[12px] ${sd ? 'text-ink-300 line-through' : 'text-ink'}`}>{s.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 // === Time block as a journal entry ===
 function TimeBlockSection({
   block, items, isCurrent, projects, habits, timeBlocks, top3,
   editingTaskId, setEditingTaskId, updateTask, deleteTask, completeTask,
   toggleTop3, recordReadingDone, recordReadingUndo,
   completeSubgoalForToday, uncompleteSubgoalForToday,
+  toggleHabit, toggleHabitSubStep,
   notes, openNoteFromTask, allTasks,
   dragItem, setDragItem, dragOverBlockId, setDragOverBlockId, onDropToBlock,
 }) {
@@ -464,9 +735,11 @@ function TimeBlockSection({
                   if (item.kind === 'task') completeTask(item.task.id);
                   if (item.kind === 'book') item.doneToday ? recordReadingUndo(item.book.id) : recordReadingDone(item.book.id);
                   if (item.kind === 'subgoal') item.doneToday ? uncompleteSubgoalForToday(item.goal.id, item.subgoal.id) : completeSubgoalForToday(item.goal.id, item.subgoal.id);
+                  if (item.kind === 'habit') toggleHabit && toggleHabit(item.habit.id, todayKey());
                 }}
                 onDelete={() => item.kind === 'task' && deleteTask(item.task.id)}
                 onTogglePin={() => toggleTop3(item)}
+                toggleHabitSubStep={toggleHabitSubStep}
                 notes={notes}
                 openNoteFromTask={openNoteFromTask}
                 allTasks={allTasks}
@@ -488,15 +761,18 @@ function itemRefId(item) {
   return null;
 }
 
-function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, onStartEdit, onSaveEdit, onCancelEdit, onComplete, onDelete, onTogglePin, notes, openNoteFromTask, dragItem, setDragItem, allTasks }) {
+function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, onStartEdit, onSaveEdit, onCancelEdit, onComplete, onDelete, onTogglePin, toggleHabitSubStep, notes, openNoteFromTask, dragItem, setDragItem, allTasks }) {
   // Drag handlers — same shape for all kinds. We don't make the row draggable while editing
   // (it'd interfere with selecting text inside the editor inputs).
+  // Habits aren't draggable: they have a Schedule field in HabitsView; dragging
+  // them between blocks would also need a back-write of `h.blockId`, and we want
+  // the inline render to stay light.
   const dragRefId =
     item.kind === 'task' ? item.task.id :
     item.kind === 'book' ? item.book.id :
     item.kind === 'subgoal' ? item.subgoal.id : null;
   const isThisDragging = dragItem && dragItem.kind === item.kind && dragItem.id === dragRefId;
-  const dragProps = (editing) ? {} : {
+  const dragProps = (editing || item.kind === 'habit') ? {} : {
     draggable: true,
     onDragStart: (e) => {
       const ref = { kind: item.kind, id: dragRefId };
@@ -572,6 +848,12 @@ function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, o
     );
   }
 
+  if (item.kind === 'habit') {
+    return (
+      <HabitItemRow item={item} onComplete={onComplete} toggleHabitSubStep={toggleHabitSubStep} />
+    );
+  }
+
   if (item.kind === 'subgoal') {
     const g = item.goal;
     const s = item.subgoal;
@@ -600,6 +882,76 @@ function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, o
   }
 
   return null;
+}
+
+// Routine row inside a time block. Shows progress when sub-steps exist and
+// expands inline to let the user tick each step without leaving the Do view.
+function HabitItemRow({ item, onComplete, toggleHabitSubStep }) {
+  const [open, setOpen] = useState(false);
+  const h = item.habit;
+  const today = todayKey();
+  const subProgress = getHabitSubProgress(h, today);
+  const hasSubs = subProgress.total > 0;
+  const isDone = !!item.doneToday;
+  const completion = h.completions?.[today];
+  const subStepDone = (id) => {
+    if (completion === true) return true;
+    if (!completion) return false;
+    return !!completion.subSteps?.[id];
+  };
+
+  return (
+    <div className="group py-2.5 px-2 border-b border-paper-300/60">
+      <div className="flex items-start gap-3">
+        <button
+          onClick={onComplete}
+          className={`w-4 h-4 mt-1 flex-shrink-0 rounded-[2px] border flex items-center justify-center transition ${isDone ? 'bg-oxblood-500 border-oxblood-500 text-paper' : 'border-ink-500 hover:border-oxblood-500'} text-transparent hover:text-paper`}
+          title={hasSubs ? (isDone ? 'Untick the routine' : 'Tick every step') : (isDone ? 'Mark not done' : 'Mark done')}
+        >
+          <Check className="w-2.5 h-2.5" />
+        </button>
+        <div className="flex-1 min-w-0">
+          <div className={`text-[15px] leading-snug flex items-baseline gap-2 flex-wrap ${isDone ? 'text-ink-300 line-through' : 'text-ink'}`}>
+            <Repeat className="w-3.5 h-3.5 text-oxblood-400 flex-shrink-0" />
+            <span className="font-display italic">{h.name}</span>
+            {hasSubs && (
+              <button
+                onClick={() => setOpen((v) => !v)}
+                className="font-mono not-italic text-[10px] text-ink-300 hover:text-oxblood-500 tabular-nums transition flex items-center gap-1"
+                title="Show / hide sub-steps"
+              >
+                <ListChecks className="w-3 h-3" />
+                {subProgress.done}/{subProgress.total}
+                {open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+              </button>
+            )}
+          </div>
+          {h.purpose && !open && (
+            <div className="font-display italic text-[11px] text-ink-300 mt-0.5 truncate">{h.purpose}</div>
+          )}
+        </div>
+      </div>
+      {hasSubs && open && (
+        <div className="mt-2 ml-7 space-y-0.5">
+          {h.subSteps.map((s) => {
+            const sd = subStepDone(s.id);
+            return (
+              <button
+                key={s.id}
+                onClick={() => toggleHabitSubStep && toggleHabitSubStep(h.id, s.id, today)}
+                className="flex items-center gap-2 w-full text-left py-0.5 group/sub"
+              >
+                <span className={`w-3.5 h-3.5 rounded-[2px] border flex items-center justify-center transition ${sd ? 'bg-oxblood-500 border-oxblood-500 text-paper' : 'border-ink-500 text-transparent group-hover/sub:border-oxblood-500'}`}>
+                  <Check className="w-2 h-2" />
+                </span>
+                <span className={`text-[12px] ${sd ? 'text-ink-300 line-through' : 'text-ink'}`}>{s.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }
 
 // Top 3 row — numbered intention with serif italic

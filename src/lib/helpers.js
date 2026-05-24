@@ -18,13 +18,17 @@ export const getLastNDays = (n) => {
   return out;
 };
 
+// Truthy when a stored completion entry counts as "fully done for that day".
+// Handles both legacy shape (=== true) and the routine shape ({ done, subSteps }).
+export const isCompletionDone = (entry) => entry === true || !!entry?.done;
+
 export const getStreak = (completions) => {
   let streak = 0;
   const today = new Date();
   for (let i = 0; i < 365; i++) {
     const d = new Date(today);
     d.setDate(today.getDate() - i);
-    if (completions[dateKey(d)]) streak++;
+    if (isCompletionDone(completions[dateKey(d)])) streak++;
     else if (i === 0) continue;
     else break;
   }
@@ -37,9 +41,37 @@ export const getLastNCount = (completions, n) => {
   for (let i = 0; i < n; i++) {
     const d = new Date(today);
     d.setDate(today.getDate() - i);
-    if (completions[dateKey(d)]) c++;
+    if (isCompletionDone(completions[dateKey(d)])) c++;
   }
   return c;
+};
+
+// Habits can be scheduled to specific weekdays. Null/empty/missing daysOfWeek
+// means "every day". JS getDay(): 0=Sun ... 6=Sat.
+export const isHabitActiveOnDate = (habit, date = new Date()) => {
+  const dow = habit?.daysOfWeek;
+  if (!dow || !Array.isArray(dow) || dow.length === 0) return true;
+  return dow.includes(date.getDay());
+};
+
+// Normalize a stored completion to { done, subSteps }, hiding the legacy
+// `completions[date] === true` shape from the rest of the code.
+export const readHabitCompletion = (habit, dKey) => {
+  const raw = habit?.completions?.[dKey];
+  if (raw === true) return { done: true, subSteps: {} };
+  if (!raw) return { done: false, subSteps: {} };
+  return { done: !!raw.done, subSteps: raw.subSteps || {} };
+};
+
+// Sub-step progress for the given day: how many of the habit's sub-steps are
+// checked. Returns { done, total, allDone }. For habits without sub-steps:
+// done = total = 0, allDone = false.
+export const getHabitSubProgress = (habit, dKey) => {
+  const subs = habit?.subSteps;
+  if (!Array.isArray(subs) || subs.length === 0) return { done: 0, total: 0, allDone: false };
+  const completion = readHabitCompletion(habit, dKey);
+  const done = subs.reduce((n, s) => n + (completion.subSteps[s.id] ? 1 : 0), 0);
+  return { done, total: subs.length, allDone: done === subs.length };
 };
 
 export const getGreeting = () => {
@@ -115,6 +147,15 @@ export const parseHM = (hhmm) => {
   const [h, m] = hhmm.split(':').map(Number);
   if (Number.isNaN(h) || Number.isNaN(m)) return null;
   return h * 60 + m;
+};
+
+// Resolve which set of blocks applies to a given date. If the user has
+// customized today specifically, use that override; otherwise fall back to the
+// global template. Returns the array of blocks (never null).
+export const blocksForDate = (dayPlans, defaults, dKey) => {
+  const overrideBlocks = dayPlans?.[dKey]?.blocks;
+  if (Array.isArray(overrideBlocks) && overrideBlocks.length > 0) return overrideBlocks;
+  return defaults || [];
 };
 
 // Which time block does `now` fall into? Returns block or null.

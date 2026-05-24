@@ -3,7 +3,7 @@ import {
 } from 'lucide-react';
 
 const TABS = [
-  { id: 'today',     icon: Sun,            label: 'Today' },
+  { id: 'today',     icon: Sun,            label: 'Do' },
   { id: 'focus',     icon: Zap,            label: 'Focus' },
   { id: 'books',     icon: BookOpen,       label: 'Books' },
   { id: 'education', icon: GraduationCap,  label: 'Education' },

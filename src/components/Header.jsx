@@ -1,7 +1,7 @@
 import { formatTime, formatDate, getGreeting, parseHM } from '../lib/helpers';
 import CreditsBadge from './CreditsBadge';
 
-export default function Header({ now, credits, timeBlocks }) {
+export default function Header({ now, credits, timeBlocks, habits, tasks, transactions }) {
   // Derive the day-progress span from the user's configured time blocks.
   // Falls back to 6am→10pm if no blocks are set.
   const sortedBlocks = [...(timeBlocks || [])].filter((b) => parseHM(b.start) !== null && parseHM(b.end) !== null);
@@ -35,7 +35,14 @@ export default function Header({ now, credits, timeBlocks }) {
         </div>
         <div className="flex flex-col items-end gap-2">
           <div className="font-mono text-2xl text-ink-500 tabular-nums">{formatTime(now)}</div>
-          {credits && <CreditsBadge credits={credits} />}
+          {credits && (
+            <CreditsBadge
+              credits={credits}
+              habits={habits}
+              tasks={tasks}
+              transactions={transactions}
+            />
+          )}
         </div>
       </div>
 
