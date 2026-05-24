@@ -1,10 +1,9 @@
 import {
-  Sun, Inbox, Zap, BookOpen, GraduationCap, Repeat, Folder, Wallet, FileText, Settings as SettingsIcon,
+  Sun, Zap, BookOpen, GraduationCap, Repeat, Folder, Wallet, FileText, Settings as SettingsIcon,
 } from 'lucide-react';
 
 const TABS = [
   { id: 'today',     icon: Sun,            label: 'Today' },
-  { id: 'inbox',     icon: Inbox,          label: 'Inbox' },
   { id: 'focus',     icon: Zap,            label: 'Focus' },
   { id: 'books',     icon: BookOpen,       label: 'Books' },
   { id: 'education', icon: GraduationCap,  label: 'Education' },
@@ -38,17 +37,22 @@ export default function Sidebar({ tab, setTab, focusActive }) {
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`w-full flex items-baseline gap-3 px-2 py-1.5 rounded-notebook transition group ${
+              className={`w-full flex items-center gap-3 pl-3 pr-2 py-1.5 rounded-notebook transition group relative ${
                 active
-                  ? 'text-oxblood-500'
+                  ? 'text-oxblood-500 font-medium'
                   : 'text-ink-500 hover:text-ink'
               }`}
+              style={active ? { background: 'rgba(124, 45, 18, 0.07)' } : {}}
             >
-              <span className="font-mono text-[10px] text-ink-300 w-5 flex-shrink-0">{num}</span>
-              <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${pulse ? 'animate-pulse text-oxblood-400' : ''}`} />
-              <span className="font-display text-[17px] tracking-[.01em] truncate">{t.label}</span>
+              {/* Left-edge oxblood bar on active section — the loud indicator */}
               {active && (
-                <span className="flex-1 ml-1 border-b border-oxblood-500 self-end mb-1.5" />
+                <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-oxblood-500" />
+              )}
+              <span className={`font-mono text-[10px] w-5 flex-shrink-0 ${active ? 'text-oxblood-400' : 'text-ink-300'}`}>{num}</span>
+              <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${pulse ? 'animate-pulse text-oxblood-400' : ''}`} />
+              <span className={`font-display text-[17px] tracking-[.01em] truncate ${active ? 'italic' : ''}`}>{t.label}</span>
+              {active && (
+                <span className="font-mono text-[10px] text-oxblood-400 ml-auto">●</span>
               )}
             </button>
           );

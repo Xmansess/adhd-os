@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
   Plus, Sun, Inbox, ArrowRight, Sparkles, Check, Star, BookOpen, GraduationCap,
-  Repeat,
+  Repeat, Clock, ChevronDown, ChevronRight, X, FileText,
 } from 'lucide-react';
-import CreditsBadge from '../components/CreditsBadge';
 import TaskRow from '../components/TaskRow';
 import { todayKey, currentTimeBlock } from '../lib/helpers';
 
@@ -27,15 +26,27 @@ function pickBlockForTask(task, blocks) {
 
 export default function TodayView(props) {
   const {
-    tasks, todayTasks, inboxTasks, doneToday, habits, projects, credits, timeBlocks,
+    tasks, todayTasks, laterTasks, doneToday, habits, projects, credits, timeBlocks,
     books, goals, bookProgressToday, recordReadingDone, recordReadingUndo,
     addTask, updateTask, deleteTask, setTab, addHabitAsTask, top3, toggleTop3,
     completeSubgoalForToday, uncompleteSubgoalForToday, subgoalDoneToday, now,
+    notes, openNoteFromTask, moveItemToBlock,
   } = props;
 
   const [quickInput, setQuickInput] = useState('');
   const [quickBlockId, setQuickBlockId] = useState('');
   const [editingTaskId, setEditingTaskId] = useState(null);
+
+  // === Drag and drop state ===
+  // dragItem = { kind, id } when a row is being dragged; null otherwise.
+  // dragOverBlockId = the block currently under the cursor (for highlight).
+  const [dragItem, setDragItem] = useState(null);
+  const [dragOverBlockId, setDragOverBlockId] = useState(null);
+  const handleDrop = (toBlockId, fromKind, fromId) => {
+    if (moveItemToBlock) moveItemToBlock({ kind: fromKind, id: fromId }, toBlockId);
+    setDragItem(null);
+    setDragOverBlockId(null);
+  };
 
   const handleAdd = (status = 'today', blockId = null) => {
     if (!quickInput.trim()) return;
@@ -108,8 +119,6 @@ export default function TodayView(props) {
 
   return (
     <div className="space-y-10">
-      <CreditsBadge credits={credits} />
-
       {/* Quick capture — inviting blank line on the page */}
       <div className="relative">
         <div className="absolute left-1 top-2.5 text-oxblood-400 text-sm">✎</div>
@@ -143,10 +152,11 @@ export default function TodayView(props) {
               add to today
             </button>
             <button
-              onClick={() => handleAdd('inbox')}
+              onClick={() => handleAdd('later')}
               className="text-ink-300 hover:text-ink text-[12px] font-display italic"
+              title="Save for later — won't appear today"
             >
-              just brain-dump
+              save for later
             </button>
           </div>
         )}
@@ -208,14 +218,45 @@ export default function TodayView(props) {
             <p className="text-[12px] text-ink-300 mt-1 italic">
               Drop in a book to read, an education step, or a quick capture above.
             </p>
-            {inboxTasks.length > 0 && (
-              <button onClick={() => setTab('inbox')} className="mt-3 font-display italic text-[13px] text-oxblood-500 hover:text-oxblood-600 inline-flex items-center gap-1">
-                Pull from inbox ({inboxTasks.length}) <ArrowRight className="w-3 h-3" />
-              </button>
+            {laterTasks.length > 0 && (
+              <p className="mt-3 font-display italic text-[12px] text-ink-300">
+                {laterTasks.length} item{laterTasks.length === 1 ? '' : 's'} parked for later — see below.
+              </p>
             )}
           </div>
         ) : (
           <div>
+            {/* Unsorted at the TOP — this is the merged-inbox surface. Always rendered
+                (even when empty, except when nothing else exists either) so quick
+                captures have a visible home and drags have a valid drop target. */}
+            {((grouped.__unassigned__ || []).length > 0 || dragItem) && (
+              <TimeBlockSection
+                block={{ id: '__unassigned__', label: 'Unsorted', start: '', end: '' }}
+                items={grouped.__unassigned__}
+                isCurrent={false}
+                projects={projects}
+                habits={habits}
+                timeBlocks={timeBlocks}
+                top3={top3}
+                editingTaskId={editingTaskId}
+                setEditingTaskId={setEditingTaskId}
+                updateTask={updateTask}
+                deleteTask={deleteTask}
+                completeTask={completeTask}
+                toggleTop3={toggleTop3}
+                recordReadingDone={recordReadingDone}
+                recordReadingUndo={recordReadingUndo}
+                completeSubgoalForToday={completeSubgoalForToday}
+                uncompleteSubgoalForToday={uncompleteSubgoalForToday}
+                notes={notes}
+                openNoteFromTask={openNoteFromTask}
+                dragItem={dragItem}
+                setDragItem={setDragItem}
+                dragOverBlockId={dragOverBlockId}
+                setDragOverBlockId={setDragOverBlockId}
+                onDropToBlock={handleDrop}
+              />
+            )}
             {timeBlocks.map((b) => (
               <TimeBlockSection
                 key={b.id}
@@ -236,29 +277,15 @@ export default function TodayView(props) {
                 recordReadingUndo={recordReadingUndo}
                 completeSubgoalForToday={completeSubgoalForToday}
                 uncompleteSubgoalForToday={uncompleteSubgoalForToday}
+                notes={notes}
+                openNoteFromTask={openNoteFromTask}
+                dragItem={dragItem}
+                setDragItem={setDragItem}
+                dragOverBlockId={dragOverBlockId}
+                setDragOverBlockId={setDragOverBlockId}
+                onDropToBlock={handleDrop}
               />
             ))}
-            {(grouped.__unassigned__ || []).length > 0 && (
-              <TimeBlockSection
-                block={{ id: '__unassigned__', label: 'Unassigned', start: '', end: '' }}
-                items={grouped.__unassigned__}
-                isCurrent={false}
-                projects={projects}
-                habits={habits}
-                timeBlocks={timeBlocks}
-                top3={top3}
-                editingTaskId={editingTaskId}
-                setEditingTaskId={setEditingTaskId}
-                updateTask={updateTask}
-                deleteTask={deleteTask}
-                completeTask={completeTask}
-                toggleTop3={toggleTop3}
-                recordReadingDone={recordReadingDone}
-                recordReadingUndo={recordReadingUndo}
-                completeSubgoalForToday={completeSubgoalForToday}
-                uncompleteSubgoalForToday={uncompleteSubgoalForToday}
-              />
-            )}
           </div>
         )}
       </section>
@@ -288,6 +315,17 @@ export default function TodayView(props) {
             ))}
           </div>
         </section>
+      )}
+
+      {/* Later — parked items the user explicitly deferred from today */}
+      {laterTasks && laterTasks.length > 0 && (
+        <LaterSection
+          laterTasks={laterTasks}
+          updateTask={updateTask}
+          deleteTask={deleteTask}
+          notes={notes}
+          openNoteFromTask={openNoteFromTask}
+        />
       )}
 
       {/* Done today */}
@@ -329,12 +367,50 @@ function TimeBlockSection({
   editingTaskId, setEditingTaskId, updateTask, deleteTask, completeTask,
   toggleTop3, recordReadingDone, recordReadingUndo,
   completeSubgoalForToday, uncompleteSubgoalForToday,
+  notes, openNoteFromTask,
+  dragItem, setDragItem, dragOverBlockId, setDragOverBlockId, onDropToBlock,
 }) {
   const isUnassigned = block.id === '__unassigned__';
+  const isDragOver = dragOverBlockId === block.id;
+  const isDragActive = !!dragItem;
+
+  // Build container style: existing current-block treatment + drop highlight on top.
+  let containerStyle = isCurrent
+    ? { background: 'linear-gradient(90deg, rgba(124,45,18,.06), transparent 60%)', borderLeft: '2px solid var(--pn-accent)', paddingLeft: '12px', marginLeft: '-12px' }
+    : {};
+  if (isDragOver) {
+    containerStyle = {
+      ...containerStyle,
+      background: 'linear-gradient(90deg, rgba(124,45,18,.12), rgba(124,45,18,.04) 70%)',
+      outline: '1.5px dashed var(--pn-accent)',
+      outlineOffset: '2px',
+      borderRadius: '2px',
+    };
+  } else if (isDragActive) {
+    containerStyle = { ...containerStyle, outline: '1px dashed var(--pn-hairline)', outlineOffset: '2px', borderRadius: '2px' };
+  }
+
   return (
     <div
-      className={`grid grid-cols-[80px_1fr] gap-4 py-4 border-t border-paper-400 ${isCurrent ? '' : ''}`}
-      style={isCurrent ? { background: 'linear-gradient(90deg, rgba(124,45,18,.06), transparent 60%)', borderLeft: '2px solid var(--pn-accent)', paddingLeft: '12px', marginLeft: '-12px' } : {}}
+      onDragOver={(e) => {
+        if (!dragItem) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (dragOverBlockId !== block.id) setDragOverBlockId(block.id);
+      }}
+      onDragLeave={(e) => {
+        // Only clear when leaving the section itself, not when moving between children
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          if (dragOverBlockId === block.id) setDragOverBlockId(null);
+        }
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        if (!dragItem) return;
+        onDropToBlock(block.id, dragItem.kind, dragItem.id);
+      }}
+      className={`grid grid-cols-[80px_1fr] gap-4 py-4 border-t border-paper-400 ${isCurrent ? '' : ''} transition-all`}
+      style={containerStyle}
     >
       <div className="font-mono text-[11px] text-ink-300 leading-tight tabular-nums">
         {isUnassigned ? (
@@ -358,7 +434,9 @@ function TimeBlockSection({
           </span>
         </div>
         {items.length === 0 ? (
-          <div className="font-body italic text-[12px] text-ink-300">— empty —</div>
+          <div className={`font-body italic text-[12px] ${isDragOver ? 'text-oxblood-500 font-display' : 'text-ink-300'}`}>
+            {isDragOver ? '↓ drop here' : isDragActive ? '— drop into this block —' : '— empty —'}
+          </div>
         ) : (
           <div>
             {items.map((item) => (
@@ -380,6 +458,10 @@ function TimeBlockSection({
                 }}
                 onDelete={() => item.kind === 'task' && deleteTask(item.task.id)}
                 onTogglePin={() => toggleTop3(item)}
+                notes={notes}
+                openNoteFromTask={openNoteFromTask}
+                dragItem={dragItem}
+                setDragItem={setDragItem}
               />
             ))}
           </div>
@@ -396,15 +478,39 @@ function itemRefId(item) {
   return null;
 }
 
-function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, onStartEdit, onSaveEdit, onCancelEdit, onComplete, onDelete, onTogglePin }) {
+function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, onStartEdit, onSaveEdit, onCancelEdit, onComplete, onDelete, onTogglePin, notes, openNoteFromTask, dragItem, setDragItem }) {
+  // Drag handlers — same shape for all kinds. We don't make the row draggable while editing
+  // (it'd interfere with selecting text inside the editor inputs).
+  const dragRefId =
+    item.kind === 'task' ? item.task.id :
+    item.kind === 'book' ? item.book.id :
+    item.kind === 'subgoal' ? item.subgoal.id : null;
+  const isThisDragging = dragItem && dragItem.kind === item.kind && dragItem.id === dragRefId;
+  const dragProps = (editing) ? {} : {
+    draggable: true,
+    onDragStart: (e) => {
+      const ref = { kind: item.kind, id: dragRefId };
+      e.dataTransfer.setData('text/plain', JSON.stringify(ref));
+      e.dataTransfer.effectAllowed = 'move';
+      setDragItem(ref);
+    },
+    onDragEnd: () => setDragItem(null),
+    style: {
+      cursor: 'grab',
+      opacity: isThisDragging ? 0.4 : 1,
+    },
+  };
+
   if (item.kind === 'task') {
     return (
-      <div className="group relative">
+      <div className="group relative" {...dragProps}>
         <TaskRow
           task={item.task}
           projects={projects}
           habits={habits}
           timeBlocks={timeBlocks}
+          notes={notes}
+          openNoteFromTask={openNoteFromTask}
           isTop3={!!isTop3}
           editing={editing}
           onStartEdit={onStartEdit}
@@ -430,7 +536,7 @@ function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, o
     const b = item.book;
     const next = b.currentPage + b.dailyGoalPages;
     return (
-      <div className="group py-2.5 px-2 flex items-start gap-3 border-b border-paper-300/60">
+      <div className="group py-2.5 px-2 flex items-start gap-3 border-b border-paper-300/60" {...dragProps}>
         <button
           onClick={onComplete}
           className={`w-4 h-4 mt-1 flex-shrink-0 rounded-[2px] border flex items-center justify-center transition ${item.doneToday ? 'bg-oxblood-500 border-oxblood-500 text-paper' : 'border-ink-500 hover:border-oxblood-500'} text-transparent hover:text-paper`}
@@ -459,7 +565,7 @@ function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, o
     const g = item.goal;
     const s = item.subgoal;
     return (
-      <div className="group py-2.5 px-2 flex items-start gap-3 border-b border-paper-300/60">
+      <div className="group py-2.5 px-2 flex items-start gap-3 border-b border-paper-300/60" {...dragProps}>
         <button
           onClick={onComplete}
           className={`w-4 h-4 mt-1 flex-shrink-0 rounded-[2px] border flex items-center justify-center transition ${item.doneToday ? 'bg-oxblood-500 border-oxblood-500 text-paper' : 'border-ink-500 hover:border-oxblood-500'} text-transparent hover:text-paper`}
@@ -524,5 +630,61 @@ function Top3Row({ item, index, onUnpin, onCompleteTask, onToggleReading, onTogg
         <Star className="w-3.5 h-3.5 fill-oxblood-300" />
       </button>
     </li>
+  );
+}
+
+// Collapsible "Later" section — items the user explicitly deferred. Collapsed by
+// default to stay out of the way; one click expands. Each row has bring-back and
+// delete actions.
+function LaterSection({ laterTasks, updateTask, deleteTask, notes, openNoteFromTask }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section>
+      <button
+        onClick={() => setOpen(!open)}
+        className="font-display italic text-[20px] text-ink hover:text-ink-500 transition flex items-center gap-2 mb-2"
+      >
+        <Clock className="w-4 h-4 text-ink-300" />
+        For later <span className="text-ink-300">({laterTasks.length})</span>
+        {open ? <ChevronDown className="w-3.5 h-3.5 text-ink-300" /> : <ChevronRight className="w-3.5 h-3.5 text-ink-300" />}
+      </button>
+      {open && (
+        <div>
+          {laterTasks.map((t) => {
+            const linkedNote = t.noteId ? notes?.find((n) => n.id === t.noteId) : null;
+            return (
+              <div key={t.id} className="group py-2 border-b border-paper-300/60 flex items-center gap-3">
+                <span className="flex-1 min-w-0">
+                  <span className="text-[14px] text-ink-500 italic">{t.text}</span>
+                  {linkedNote && (
+                    <button
+                      onClick={() => openNoteFromTask?.(linkedNote.id)}
+                      className="ml-2 inline-flex items-center gap-1 font-display italic text-[11px] text-oxblood-500 hover:text-oxblood-600 transition"
+                      title="Open the linked note"
+                    >
+                      <FileText className="w-2.5 h-2.5" />
+                      {linkedNote.title || 'untitled note'}
+                    </button>
+                  )}
+                </span>
+                <button
+                  onClick={() => updateTask(t.id, { status: 'today', blockId: null })}
+                  className="font-display italic text-[12px] text-oxblood-500 hover:text-oxblood-600 opacity-0 group-hover:opacity-100 transition"
+                >
+                  bring to today
+                </button>
+                <button
+                  onClick={() => { if (confirm(`Delete "${t.text}"?`)) deleteTask(t.id); }}
+                  className="text-ink-300 hover:text-oxblood-500 opacity-0 group-hover:opacity-100 transition"
+                  title="Delete"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }

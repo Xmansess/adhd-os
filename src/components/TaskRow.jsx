@@ -1,4 +1,4 @@
-import { Check, Edit2, Clock, Trash2, Repeat, Star } from 'lucide-react';
+import { Check, Edit2, Clock, Trash2, Repeat, Star, FileText } from 'lucide-react';
 import { formatTimeShort } from '../lib/helpers';
 import TaskEditor from './TaskEditor';
 
@@ -17,6 +17,8 @@ export default function TaskRow({
   onComplete,
   onDelete,
   onMoveLater,
+  notes = [],
+  openNoteFromTask,
 }) {
   if (editing) {
     return (
@@ -32,6 +34,7 @@ export default function TaskRow({
   }
   const project = task.projectId ? projects.find((p) => p.id === task.projectId) : null;
   const fromHabit = task.fromHabitId ? habits.find((h) => h.id === task.fromHabitId) : null;
+  const linkedNote = task.noteId ? notes.find((n) => n.id === task.noteId) : null;
 
   return (
     <div className={`group py-2.5 px-2 flex items-start gap-3 transition border-b border-paper-300/60 ${highlight ? '' : ''}`}>
@@ -50,10 +53,20 @@ export default function TaskRow({
           )}
           <span>{task.text}</span>
         </div>
-        {(project || fromHabit || task.priority) && (
-          <div className="flex items-center gap-2 mt-1 font-display italic text-[12px] text-ink-300">
+        {(project || fromHabit || task.priority || linkedNote) && (
+          <div className="flex items-center gap-2 mt-1 font-display italic text-[12px] text-ink-300 flex-wrap">
             {project && <span className="flex items-center gap-1">{project.emoji} {project.name}</span>}
             {fromHabit && <span className="flex items-center gap-1"><Repeat className="w-2.5 h-2.5" /> habit</span>}
+            {linkedNote && (
+              <button
+                onClick={(e) => { e.stopPropagation(); openNoteFromTask?.(linkedNote.id); }}
+                className="flex items-center gap-1 text-oxblood-500 hover:text-oxblood-600 transition not-italic"
+                title="Open the note this task came from"
+              >
+                <FileText className="w-2.5 h-2.5" />
+                <span className="italic">{linkedNote.title || 'untitled note'}</span>
+              </button>
+            )}
             {task.priority && <span>· {task.priority}</span>}
           </div>
         )}

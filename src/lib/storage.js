@@ -23,6 +23,7 @@ export const KEYS = {
   timeBlocks:    'adhd-os:time-blocks',
   bookProgress:  'adhd-os:book-progress',  // { [yyyy-mm-dd]: { [bookId]: pagesRead } }
   goalProgress:  'adhd-os:goal-progress',  // { [yyyy-mm-dd]: { [subgoalId]: true } }
+  playlists:     'adhd-os:playlists',
 };
 
 export const DEFAULT_TIME_BLOCKS = [

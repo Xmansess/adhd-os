@@ -7,9 +7,9 @@ import * as fs from './lib/fileStorage';
 
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
+import MusicPlayer from './components/MusicPlayer';
 
 import TodayView from './views/TodayView';
-import InboxView from './views/InboxView';
 import FocusView from './views/FocusView';
 import HabitsView from './views/HabitsView';
 import ProjectsView from './views/ProjectsView';
@@ -40,10 +40,17 @@ export default function App() {
   const [goalProgress, setGoalProgress] = useState({}); // { [dateKey]: { [subgoalId]: true } }
   const [moneySettings, setMoneySettings] = useState({ currency: '$', salary: null, salaryDay: null, coolOffDays: 7 });
   const [focus, setFocus] = useState({ status: 'idle', endTime: null, totalSeconds: 25 * 60, taskId: null, sessionsToday: 0, sessionDate: todayKey() });
+  const [playlists, setPlaylists] = useState([]);
 
   // === UI-only state ===
   const [openProjectId, setOpenProjectId] = useState(null);
   const [openGoalId, setOpenGoalId] = useState(null);
+  const [openNoteId, setOpenNoteId] = useState(null);
+  // Helper: jump to a specific note from anywhere (used by tasks linked to notes).
+  const openNoteFromTask = (noteId) => {
+    setOpenNoteId(noteId);
+    setTab('notes');
+  };
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState(new Date());
   const loadedRef = useRef(false);
@@ -69,15 +76,23 @@ export default function App() {
         // If granted, safeGet() will prefer disk; if not (or unsupported), it falls back to localStorage.
         await fs.tryRestore().catch(() => {});
 
-        const [t, h, n, f, tx, rc, wl, cat, ms, pr, bk, gl, t3, tb, bp, gp] = await Promise.all([
+        const [t, h, n, f, tx, rc, wl, cat, ms, pr, bk, gl, t3, tb, bp, gp, pl] = await Promise.all([
           safeGet(KEYS.tasks), safeGet(KEYS.habits), safeGet(KEYS.notes), safeGet(KEYS.focus),
           safeGet(KEYS.transactions), safeGet(KEYS.recurring), safeGet(KEYS.wishlist),
           safeGet(KEYS.categories), safeGet(KEYS.moneySettings), safeGet(KEYS.projects),
           safeGet(KEYS.books), safeGet(KEYS.goals), safeGet(KEYS.top3), safeGet(KEYS.timeBlocks),
-          safeGet(KEYS.bookProgress), safeGet(KEYS.goalProgress),
+          safeGet(KEYS.bookProgress), safeGet(KEYS.goalProgress), safeGet(KEYS.playlists),
         ]);
         if (cancelled) return;
-        if (t) setTasks(t);
+        if (t) {
+          // Migration: the legacy `inbox` status is gone. Old inbox items become
+          // today items with no block assignment, so they land in the Unsorted
+          // section on the Today page (the new unified capture surface).
+          const migrated = t.map((task) =>
+            task.status === 'inbox' ? { ...task, status: 'today', blockId: null } : task
+          );
+          setTasks(migrated);
+        }
         if (h) setHabits(h);
         if (n) setNotes(n);
         if (tx) setTransactions(tx);
@@ -91,6 +106,7 @@ export default function App() {
         if (tb && Array.isArray(tb) && tb.length > 0) setTimeBlocks(tb);
         if (bp) setBookProgress(bp);
         if (gp) setGoalProgress(gp);
+        if (pl) setPlaylists(pl);
         if (ms) {
           const migrated = { ...ms };
           if (ms.monthlyBudget && !ms.salary) {
@@ -140,6 +156,7 @@ export default function App() {
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.timeBlocks, timeBlocks); }, [timeBlocks]);
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.bookProgress, bookProgress); }, [bookProgress]);
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.goalProgress, goalProgress); }, [goalProgress]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.playlists, playlists); }, [playlists]);
 
   // Prune dead refs from Top 3 whenever the underlying entities change.
   // A task/book/subgoal pinned to Top 3 that no longer exists would otherwise
@@ -190,14 +207,16 @@ export default function App() {
   }, [focus.status, focus.endTime]);
 
   // === Task ops ===
-  const addTask = (text, statusOrOpts = 'inbox', extra = {}) => {
-    if (!text.trim()) return;
+  const addTask = (text, statusOrOpts = 'today', extra = {}) => {
+    if (!text.trim()) return null;
     const opts = typeof statusOrOpts === 'string' ? { status: statusOrOpts, ...extra } : statusOrOpts;
-    const { status = 'inbox', projectId = null, scheduledTime = null, fromHabitId = null, priority = null, dueDate = null, blockId = null } = opts;
+    const { status = 'today', projectId = null, scheduledTime = null, fromHabitId = null, priority = null, dueDate = null, blockId = null, noteId = null } = opts;
+    const id = uid();
     setTasks((prev) => [{
-      id: uid(), text: text.trim(), status, projectId, scheduledTime, fromHabitId, priority, dueDate, blockId,
+      id, text: text.trim(), status, projectId, scheduledTime, fromHabitId, priority, dueDate, blockId, noteId,
       createdAt: Date.now(),
     }, ...prev]);
+    return id;
   };
   const updateTask = (id, patch) => {
     // Snapshot the habit linkage from current state BEFORE mutating, so the
@@ -244,7 +263,15 @@ export default function App() {
     setNotes((prev) => [n, ...prev]);
     return n.id;
   };
-  const updateNote = (id, patch) => setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, ...patch, updatedAt: Date.now() } : n)));
+  // Accepts either a plain patch object OR an updater function (note) => patch.
+  // The functional form is race-safe for incremental updates like adding/removing labels,
+  // where the new value depends on the latest stored value.
+  const updateNote = (id, patchOrUpdater) =>
+    setNotes((prev) => prev.map((n) => {
+      if (n.id !== id) return n;
+      const patch = typeof patchOrUpdater === 'function' ? patchOrUpdater(n) : patchOrUpdater;
+      return { ...n, ...patch, updatedAt: Date.now() };
+    }));
   const deleteNote = (id) => setNotes((prev) => prev.filter((n) => n.id !== id));
 
   // === Project ops ===
@@ -502,6 +529,56 @@ export default function App() {
     if (dump[KEYS.moneySettings]) setMoneySettings((m) => ({ ...m, ...dump[KEYS.moneySettings] }));
   };
 
+  // === Playlist ops ===
+  const addPlaylist = (name) => {
+    setPlaylists((prev) => [...prev, { id: uid(), name, tracks: [], createdAt: Date.now() }]);
+  };
+  const deletePlaylist = (id) => setPlaylists((prev) => prev.filter((p) => p.id !== id));
+  const addToPlaylist = (playlistId, track) => {
+    setPlaylists((prev) => prev.map((p) => {
+      if (p.id !== playlistId) return p;
+      if (p.tracks.find((t) => t.id === track.id)) return p; // de-dupe by track id
+      // Trim the stored track shape — we keep what we need to play + display
+      const trimmed = {
+        id: track.id,
+        title: track.title,
+        user: track.user ? { name: track.user.name } : null,
+        artwork: track.artwork ? { '150x150': track.artwork['150x150'] } : null,
+      };
+      return { ...p, tracks: [...p.tracks, trimmed] };
+    }));
+  };
+  const removeFromPlaylist = (playlistId, trackId) => {
+    setPlaylists((prev) => prev.map((p) => (
+      p.id !== playlistId ? p : { ...p, tracks: p.tracks.filter((t) => t.id !== trackId) }
+    )));
+  };
+
+  // === Cross-kind move-to-block (for drag-and-drop in Today) ===
+  // itemRef shape: { kind: 'task' | 'book' | 'subgoal', id }
+  // targetBlockId: a real block id, or '__unassigned__' (which we store as null)
+  const moveItemToBlock = (itemRef, targetBlockId) => {
+    const newBlockId = targetBlockId === '__unassigned__' ? null : targetBlockId;
+    if (itemRef.kind === 'task') {
+      // For tasks: also clear scheduledTime so the block assignment isn't
+      // overridden by the auto-routing rule in pickBlockForTask
+      updateTask(itemRef.id, { blockId: newBlockId, scheduledTime: null });
+      return;
+    }
+    if (itemRef.kind === 'book') {
+      setBooks((prev) => prev.map((b) => (b.id === itemRef.id ? { ...b, blockId: newBlockId } : b)));
+      return;
+    }
+    if (itemRef.kind === 'subgoal') {
+      // Subgoals are nested in goals; find and update the matching one.
+      setGoals((prev) => prev.map((g) => ({
+        ...g,
+        subgoals: (g.subgoals || []).map((s) => (s.id === itemRef.id ? { ...s, blockId: newBlockId } : s)),
+      })));
+      return;
+    }
+  };
+
   // === Top 3 ops ===
   const toggleTop3 = (item) => {
     const kind = item.kind;
@@ -527,7 +604,6 @@ export default function App() {
   }
 
   const todayTasks = tasks.filter((t) => t.status === 'today');
-  const inboxTasks = tasks.filter((t) => t.status === 'inbox');
   const laterTasks = tasks.filter((t) => t.status === 'later');
   const doneToday = tasks.filter((t) => t.status === 'done' && t.completedAt && new Date(t.completedAt).toDateString() === new Date().toDateString());
 
@@ -543,11 +619,11 @@ export default function App() {
         {/* Notebook margin rule running the full page */}
         <div className="hidden md:block absolute left-12 top-0 bottom-0 border-l border-oxblood-100 pointer-events-none" />
         <div className="max-w-3xl mx-auto px-14 pt-12 pb-16 relative">
-          <Header now={now} />
+          <Header now={now} credits={credits} timeBlocks={timeBlocks} />
           <div className="mt-10">
             {tab === 'today' && (
               <TodayView
-                tasks={tasks} todayTasks={todayTasks} inboxTasks={inboxTasks} doneToday={doneToday}
+                tasks={tasks} todayTasks={todayTasks} laterTasks={laterTasks} doneToday={doneToday}
                 habits={habits} projects={projects} credits={credits} timeBlocks={timeBlocks}
                 books={books} goals={goals} bookProgressToday={bookProgressToday} subgoalDoneToday={subgoalDoneToday}
                 addTask={addTask} updateTask={updateTask} deleteTask={deleteTask}
@@ -556,11 +632,9 @@ export default function App() {
                 recordReadingDone={recordReadingDone} recordReadingUndo={recordReadingUndo}
                 completeSubgoalForToday={completeSubgoalForToday} uncompleteSubgoalForToday={uncompleteSubgoalForToday}
                 now={now}
+                notes={notes} openNoteFromTask={openNoteFromTask}
+                moveItemToBlock={moveItemToBlock}
               />
-            )}
-            {tab === 'inbox' && (
-              <InboxView inboxTasks={inboxTasks} laterTasks={laterTasks} projects={projects} timeBlocks={timeBlocks}
-                addTask={addTask} updateTask={updateTask} deleteTask={deleteTask} />
             )}
             {tab === 'focus' && (
               <FocusView focus={focus} now={now} todayTasks={todayTasks} tasks={tasks}
@@ -583,7 +657,8 @@ export default function App() {
               <ProjectsView projects={projects} tasks={tasks} openProjectId={openProjectId} setOpenProjectId={setOpenProjectId}
                 addProject={addProject} updateProject={updateProject} deleteProject={deleteProject}
                 addTask={addTask} updateTask={updateTask} deleteTask={deleteTask}
-                timeBlocks={timeBlocks} />
+                timeBlocks={timeBlocks}
+                notes={notes} openNoteFromTask={openNoteFromTask} />
             )}
             {tab === 'money' && (
               <MoneyView
@@ -596,7 +671,11 @@ export default function App() {
                 updateSettings={(p) => setMoneySettings((s) => ({ ...s, ...p }))} />
             )}
             {tab === 'notes' && (
-              <NotesView notes={notes} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} />
+              <NotesView
+                notes={notes} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote}
+                tasks={tasks} addTask={addTask} updateTask={updateTask} deleteTask={deleteTask} setTab={setTab}
+                openNoteId={openNoteId} setOpenNoteId={setOpenNoteId}
+              />
             )}
             {tab === 'settings' && (
               <SettingsView
@@ -608,6 +687,15 @@ export default function App() {
           </div>
         </div>
       </main>
+      {/* MusicPlayer lives at the App root so audio stays mounted across tab switches.
+          It renders itself as a floating bottom-right widget. */}
+      <MusicPlayer
+        playlists={playlists}
+        addPlaylist={addPlaylist}
+        deletePlaylist={deletePlaylist}
+        addToPlaylist={addToPlaylist}
+        removeFromPlaylist={removeFromPlaylist}
+      />
     </div>
   );
 }

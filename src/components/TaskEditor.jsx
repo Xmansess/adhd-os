@@ -64,7 +64,6 @@ export default function TaskEditor({ task, projects, timeBlocks = [], onSave, on
       </select>
       {statusEditable && (
         <select value={status} onChange={(e) => setStatus(e.target.value)} className={inputClass}>
-          <option value="inbox">Inbox</option>
           <option value="today">Today</option>
           <option value="later">Later</option>
           <option value="done">Done</option>

@@ -61,21 +61,22 @@ function ProjectDetail({ project, tasks, onBack, editing, setEditing, updateProj
 
   const projectTasks = tasks.filter((t) => t.projectId === project.id);
   const byStatus = {
-    inbox: projectTasks.filter((t) => t.status === 'inbox'),
     today: projectTasks.filter((t) => t.status === 'today'),
     later: projectTasks.filter((t) => t.status === 'later'),
     done:  projectTasks.filter((t) => t.status === 'done'),
   };
   const filterMap = {
     all: projectTasks,
-    active: [...byStatus.today, ...byStatus.inbox, ...byStatus.later],
-    inbox: byStatus.inbox, today: byStatus.today, later: byStatus.later, done: byStatus.done,
+    active: [...byStatus.today, ...byStatus.later],
+    today: byStatus.today, later: byStatus.later, done: byStatus.done,
   };
   const filtered = filterMap[filter] || projectTasks;
 
   const handleAddTask = () => {
     if (!taskInput.trim()) return;
-    addTask(taskInput, { status: 'inbox' });
+    // New project tasks land in Today, Unsorted (no block) — same shape as the
+    // unified capture surface on the Today view.
+    addTask(taskInput, { status: 'today', blockId: null });
     setTaskInput('');
     setShowAddTask(false);
   };
@@ -119,8 +120,7 @@ function ProjectDetail({ project, tasks, onBack, editing, setEditing, updateProj
               <Edit2 className="w-4 h-4" />
             </button>
           </div>
-          <div className="mt-4 grid grid-cols-4 gap-2 pt-4 border-t border-paper-400">
-            <Stat label="Inbox" value={byStatus.inbox.length} color="text-ink-500" />
+          <div className="mt-4 grid grid-cols-3 gap-2 pt-4 border-t border-paper-400">
             <Stat label="Today" value={byStatus.today.length} color="text-oxblood-500" />
             <Stat label="Later" value={byStatus.later.length} color="text-ink-500" />
             <Stat label="Done" value={byStatus.done.length} color="text-oxblood-400" />
@@ -146,7 +146,6 @@ function ProjectDetail({ project, tasks, onBack, editing, setEditing, updateProj
         {[
           { id: 'active', label: 'Active' },
           { id: 'today', label: `Today (${byStatus.today.length})` },
-          { id: 'inbox', label: `Inbox (${byStatus.inbox.length})` },
           { id: 'later', label: `Later (${byStatus.later.length})` },
           { id: 'done', label: `Done (${byStatus.done.length})` },
           { id: 'all', label: 'All' },

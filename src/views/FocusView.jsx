@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Coffee, Square, Check, Play } from 'lucide-react';
-import MusicPlayer from '../components/MusicPlayer';
 
 export default function FocusView({ focus, now, todayTasks, tasks, startFocus, stopFocus, skipBreak, updateTask }) {
   const [duration, setDuration] = useState(25);
@@ -103,10 +102,11 @@ export default function FocusView({ focus, now, todayTasks, tasks, startFocus, s
         </div>
       )}
 
-      <MusicPlayer />
-
       <div className="text-center font-display italic text-[12px] text-ink-300">
         {focus.sessionsToday} {focus.sessionsToday === 1 ? 'session' : 'sessions'} today
+      </div>
+      <div className="text-center font-display italic text-[11px] text-ink-300">
+        — music lives in the bottom-right corner, plays across tabs —
       </div>
     </div>
   );
