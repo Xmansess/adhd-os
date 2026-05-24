@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { uid, todayKey } from './lib/helpers';
-import { safeGet, safeSet, KEYS, DEFAULT_TIME_BLOCKS } from './lib/storage';
+import { safeGet, safeSet, getSavedAt, KEYS, DEFAULT_TIME_BLOCKS } from './lib/storage';
 import { computeCredits } from './lib/credits';
 import * as fs from './lib/fileStorage';
 
@@ -141,6 +141,28 @@ export default function App() {
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.bookProgress, bookProgress); }, [bookProgress]);
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.goalProgress, goalProgress); }, [goalProgress]);
 
+  // Prune dead refs from Top 3 whenever the underlying entities change.
+  // A task/book/subgoal pinned to Top 3 that no longer exists would otherwise
+  // linger forever in the persisted JSON. Only prunes refs to DELETED entities —
+  // done items stay pinned (intentional: a checked-off Top 3 item still shows).
+  useEffect(() => {
+    if (!loadedRef.current) return;
+    setTop3((prev) => {
+      const filtered = prev.filter((r) => {
+        if (r.kind === 'task') return tasks.some((t) => t.id === r.id);
+        if (r.kind === 'book') return books.some((b) => b.id === r.id);
+        if (r.kind === 'subgoal') {
+          for (const g of goals) {
+            if ((g.subgoals || []).some((s) => s.id === r.id)) return true;
+          }
+          return false;
+        }
+        return false;
+      });
+      return filtered.length === prev.length ? prev : filtered;
+    });
+  }, [tasks, books, goals]);
+
   // Focus timer tick
   useEffect(() => {
     if (focus.status === 'idle' || !focus.endTime) return;
@@ -178,17 +200,19 @@ export default function App() {
     }, ...prev]);
   };
   const updateTask = (id, patch) => {
+    // Snapshot the habit linkage from current state BEFORE mutating, so the
+    // side effect doesn't rely on a stale `tasks` reference if multiple updates race.
+    const habitId = patch.status === 'done'
+      ? (tasks.find((t) => t.id === id)?.fromHabitId ?? null)
+      : null;
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
-    if (patch.status === 'done') {
-      const task = tasks.find((t) => t.id === id);
-      if (task && task.fromHabitId) {
-        const tk = todayKey();
-        setHabits((prev) => prev.map((h) => {
-          if (h.id !== task.fromHabitId) return h;
-          if (h.completions[tk]) return h;
-          return { ...h, completions: { ...h.completions, [tk]: true } };
-        }));
-      }
+    if (habitId) {
+      const tk = todayKey();
+      setHabits((prev) => prev.map((h) => {
+        if (h.id !== habitId) return h;
+        if (h.completions[tk]) return h;
+        return { ...h, completions: { ...h.completions, [tk]: true } };
+      }));
     }
   };
   const deleteTask = (id) => setTasks((prev) => prev.filter((t) => t.id !== id));
@@ -312,20 +336,23 @@ export default function App() {
     setBooks((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'backlog' } : b)));
 
   // Record reading done for today: advance currentPage by dailyGoalPages, mark progress.
+  // bookProgress[date][bookId] is { pages: N, finishedHere: bool }.
+  // `finishedHere=true` means recordReadingDone was the action that flipped status to 'done',
+  // so the matching undo should also flip it back to 'reading'. Otherwise undo leaves status alone.
   const recordReadingDone = (bookId) => {
     const tk = todayKey();
     const book = books.find((b) => b.id === bookId);
     if (!book) return;
+    const nextPage = book.currentPage + book.dailyGoalPages;
+    const finishing = !!(book.totalPages && nextPage >= book.totalPages && book.status !== 'done');
     setBookProgress((prev) => {
       const day = { ...(prev[tk] || {}) };
-      day[bookId] = book.dailyGoalPages;
+      day[bookId] = { pages: book.dailyGoalPages, finishedHere: finishing };
       return { ...prev, [tk]: day };
     });
     setBooks((prev) => prev.map((b) => {
       if (b.id !== bookId) return b;
-      const nextPage = b.currentPage + b.dailyGoalPages;
       const cap = b.totalPages ? Math.min(nextPage, b.totalPages) : nextPage;
-      const finishing = b.totalPages && nextPage >= b.totalPages;
       return { ...b, currentPage: cap, ...(finishing ? { status: 'done', finishedAt: Date.now() } : {}) };
     }));
   };
@@ -333,7 +360,10 @@ export default function App() {
     const tk = todayKey();
     const book = books.find((b) => b.id === bookId);
     if (!book) return;
-    const recorded = bookProgress[tk]?.[bookId];
+    // Back-compat: old shape was just a number, new shape is { pages, finishedHere }.
+    const rawRecord = bookProgress[tk]?.[bookId];
+    const recordedPages = typeof rawRecord === 'number' ? rawRecord : (rawRecord?.pages ?? 0);
+    const finishedHere = typeof rawRecord === 'number' ? false : !!rawRecord?.finishedHere;
     setBookProgress((prev) => {
       if (!prev[tk]) return prev;
       const day = { ...prev[tk] };
@@ -342,8 +372,18 @@ export default function App() {
       if (Object.keys(day).length === 0) delete next[tk]; else next[tk] = day;
       return next;
     });
-    if (recorded) {
-      setBooks((prev) => prev.map((b) => (b.id === bookId ? { ...b, currentPage: Math.max(0, b.currentPage - recorded), status: b.status === 'done' ? 'reading' : b.status } : b)));
+    if (recordedPages > 0) {
+      setBooks((prev) => prev.map((b) => {
+        if (b.id !== bookId) return b;
+        // Only flip status if our own done-action caused the 'done' state.
+        // If user manually finished and then today's reading was recorded, leave status alone.
+        const revertStatus = finishedHere && b.status === 'done';
+        return {
+          ...b,
+          currentPage: Math.max(0, b.currentPage - recordedPages),
+          ...(revertStatus ? { status: 'reading', finishedAt: null } : {}),
+        };
+      }));
     }
   };
 
@@ -410,8 +450,37 @@ export default function App() {
 
   // === Reload all data from the connected folder ===
   // Used by Settings when the user re-connects or wants to pull fresh from disk.
+  // Compares disk file mtimes against the localStorage savedAt tracker — if
+  // local edits are newer than what's on disk, prompt before clobbering.
   const reloadFromDisk = async () => {
     if (!fs.isConnected()) return;
+
+    // Detect stale-disk situation: any key where the localStorage write happened
+    // AFTER the file was last modified means we'd overwrite newer local edits.
+    const stalePerKey = [];
+    for (const key of Object.values(KEYS)) {
+      const localTs = getSavedAt(key);
+      const diskTs = await fs.getLastModifiedForKey(key);
+      if (localTs && diskTs && localTs > diskTs + 1500) {
+        // 1.5s slop to absorb clock drift / our own write-then-read timing
+        stalePerKey.push({ key, localTs, diskTs });
+      }
+    }
+    if (stalePerKey.length > 0) {
+      const sample = stalePerKey.slice(0, 3).map((s) => s.key.replace('adhd-os:', '')).join(', ');
+      const more = stalePerKey.length > 3 ? ` (and ${stalePerKey.length - 3} more)` : '';
+      const ok = confirm(
+        `Warning: ${stalePerKey.length} file(s) on disk are older than your local edits` +
+        ` (${sample}${more}).\n\nLoading from disk will overwrite those local edits.\n\n` +
+        `Continue? Click Cancel to keep your local edits and push them to disk instead.`,
+      );
+      if (!ok) {
+        // User chose to keep local. Push current localStorage state to disk.
+        await fs.syncAllFromLocalStorage();
+        return;
+      }
+    }
+
     const dump = await fs.readAllToObject();
     if (dump[KEYS.tasks])         setTasks(dump[KEYS.tasks]);
     if (dump[KEYS.habits])        setHabits(dump[KEYS.habits]);

@@ -163,18 +163,65 @@ export function keyToFile(key) {
   return key.replace(/^adhd-os:/, '') + '.json';
 }
 
+// Per-file coalescing write queue.
+// Multiple safeSet calls for the same key collapse into "write the latest,
+// then if newer data arrived during the write, write the newest of those."
+// Eliminates the createWritable race when rapid changes hit the same file.
+const _pending = new Map(); // filename -> { latest: data, writing: bool }
+const SENTINEL_NONE = Symbol('none');
+
+async function _flushPending(filename) {
+  const entry = _pending.get(filename);
+  if (!entry || entry.writing) return;
+  entry.writing = true;
+  try {
+    while (entry.latest !== SENTINEL_NONE) {
+      const data = entry.latest;
+      entry.latest = SENTINEL_NONE; // claim before the await
+      try {
+        const file = await dirHandle.getFileHandle(filename, { create: true });
+        const writable = await file.createWritable();
+        await writable.write(JSON.stringify(data, null, 2));
+        await writable.close();
+      } catch (e) {
+        console.error('[fileStorage] write failed', filename, e);
+      }
+      // If new data arrived during the write, loop and write it; else stop.
+    }
+  } finally {
+    entry.writing = false;
+    if (entry.latest === SENTINEL_NONE) _pending.delete(filename);
+  }
+}
+
 export async function writeJson(filename, data) {
   if (!dirHandle) return false;
   if (_suppressMirror) return false;
-  try {
-    const file = await dirHandle.getFileHandle(filename, { create: true });
-    const writable = await file.createWritable();
-    await writable.write(JSON.stringify(data, null, 2));
-    await writable.close();
+  const existing = _pending.get(filename);
+  if (existing) {
+    // Coalesce: replace any in-flight-or-queued data with the newest.
+    existing.latest = data;
+    if (!existing.writing) _flushPending(filename);
     return true;
+  }
+  _pending.set(filename, { latest: data, writing: false });
+  _flushPending(filename);
+  return true;
+}
+
+/**
+ * Returns the file's last-modified timestamp (ms since epoch), or null if missing.
+ * Used by the storage layer to detect "disk is older than my last write" on reconnect.
+ */
+export async function getLastModified(filename) {
+  if (!dirHandle) return null;
+  try {
+    const fileHandle = await dirHandle.getFileHandle(filename);
+    const file = await fileHandle.getFile();
+    return file.lastModified || null;
   } catch (e) {
-    console.error('[fileStorage] write failed', filename, e);
-    return false;
+    if (e.name === 'NotFoundError') return null;
+    return null;
   }
 }
 
@@ -199,6 +246,10 @@ export async function writeForKey(key, data) {
 
 export async function readForKey(key) {
   return readJson(keyToFile(key));
+}
+
+export async function getLastModifiedForKey(key) {
+  return getLastModified(keyToFile(key));
 }
 
 /**

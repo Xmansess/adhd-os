@@ -40,6 +40,34 @@ async function fs() {
   return _fs;
 }
 
+// Per-key meta-timestamp tracking. Stored as a single JSON blob in localStorage
+// under META_KEY so we can detect "disk file is older than what we last wrote
+// in this browser" on reconnect, and warn before the user clobbers fresh edits.
+const META_KEY = 'adhd-os:meta:savedAt';
+
+function readMeta() {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return {};
+    const raw = window.localStorage.getItem(META_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeMeta(meta) {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(META_KEY, JSON.stringify(meta));
+  } catch {}
+}
+
+/** Returns the last-write timestamp for a key in this browser, or null. */
+export function getSavedAt(key) {
+  const meta = readMeta();
+  return meta[key] || null;
+}
+
 export const safeGet = async (key) => {
   // Prefer disk when a folder is connected
   try {
@@ -47,8 +75,15 @@ export const safeGet = async (key) => {
     if (f.isConnected()) {
       const fromDisk = await f.readForKey(key);
       if (fromDisk !== null && fromDisk !== undefined) {
-        // Mirror into cache so synchronous code paths see consistent data
-        try { window.localStorage?.setItem(key, JSON.stringify(fromDisk)); } catch {}
+        // Only mirror into the cache if the cache value differs.
+        // Saves N redundant writes on a fresh boot (one per key).
+        try {
+          const newStr = JSON.stringify(fromDisk);
+          const cached = window.localStorage?.getItem(key);
+          if (cached !== newStr) {
+            window.localStorage?.setItem(key, newStr);
+          }
+        } catch {}
         return fromDisk;
       }
     }
@@ -70,6 +105,10 @@ export const safeSet = async (key, val) => {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(key, JSON.stringify(val));
+      // Track when we wrote this key so reconnect can detect stale disk files.
+      const meta = readMeta();
+      meta[key] = Date.now();
+      writeMeta(meta);
     }
   } catch (e) {
     console.error('[storage] localStorage write failed for', key, e);
