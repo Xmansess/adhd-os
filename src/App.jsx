@@ -379,6 +379,19 @@ export default function App() {
   };
   const skipBreak = () => setFocus((f) => ({ ...f, status: 'idle', startedAt: null, endTime: null, taskId: null }));
 
+  // Swap the currently-focused task without resetting the timer. Records the
+  // session for the outgoing task and starts a fresh session for the new one.
+  // Pass null to unpin (timer keeps running with no task — useful if you want
+  // the timer's accountability without committing the time to a specific task).
+  const switchFocusTask = (newTaskId) => {
+    if (focus.status !== 'running') return;
+    if (newTaskId === focus.taskId) return;
+    if (focus.taskId && focus.startedAt) {
+      recordFocusSession(focus.taskId, focus.startedAt);
+    }
+    setFocus((f) => ({ ...f, taskId: newTaskId || null, startedAt: Date.now() }));
+  };
+
   // === Books ops ===
   const addBook = (patch) => {
     setBooks((prev) => [{ id: uid(), status: 'backlog', startedAt: null, finishedAt: null, ...patch }, ...prev]);
@@ -672,7 +685,7 @@ export default function App() {
             )}
             {tab === 'focus' && (
               <FocusView focus={focus} now={now} todayTasks={todayTasks} tasks={tasks}
-                startFocus={startFocus} stopFocus={stopFocus} skipBreak={skipBreak} updateTask={updateTask} />
+                startFocus={startFocus} stopFocus={stopFocus} skipBreak={skipBreak} switchFocusTask={switchFocusTask} updateTask={updateTask} />
             )}
             {tab === 'books' && (
               <BooksView books={books} addBook={addBook} updateBook={updateBook} deleteBook={deleteBook}

@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { Coffee, Square, Check, Play, Timer } from 'lucide-react';
+import { Coffee, Square, Check, Play, Timer, Shuffle, X } from 'lucide-react';
 import { getActualMinutes, fmtMins } from '../lib/estimate';
 
-export default function FocusView({ focus, now, todayTasks, tasks, startFocus, stopFocus, skipBreak, updateTask }) {
+export default function FocusView({ focus, now, todayTasks, tasks, startFocus, stopFocus, skipBreak, switchFocusTask, updateTask }) {
   const [duration, setDuration] = useState(25);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
+  // While the timer is running, lets the user pick a different task without
+  // resetting the timer. The previous task's session is recorded automatically.
+  const [showSwitchPicker, setShowSwitchPicker] = useState(false);
 
   const isRunning = focus.status === 'running';
   const isBreak = focus.status === 'break';
@@ -33,11 +36,13 @@ export default function FocusView({ focus, now, todayTasks, tasks, startFocus, s
           <div className="mt-6 h-px bg-paper-400 relative overflow-hidden">
             <div className="absolute top-0 left-0 h-px bg-oxblood-500" style={{ width: `${progress * 100}%` }} />
           </div>
-          {pinnedTask && !isBreak && (
+          {!isBreak && !showSwitchPicker && (
             <div className="mt-5">
               <div className="eyebrow mb-1">working on</div>
-              <div className="font-display italic text-[18px] text-ink">{pinnedTask.text}</div>
-              {(pinnedTask.estimatedMinutes || getActualMinutes(pinnedTask) > 0) && (
+              <div className="font-display italic text-[18px] text-ink">
+                {pinnedTask ? pinnedTask.text : <span className="text-ink-300">— no task pinned —</span>}
+              </div>
+              {pinnedTask && (pinnedTask.estimatedMinutes || getActualMinutes(pinnedTask) > 0) && (
                 <div className="mt-2 font-mono text-[11px] text-ink-500 tabular-nums flex items-center justify-center gap-2">
                   <Timer className="w-3 h-3" />
                   {pinnedTask.estimatedMinutes && (
@@ -50,23 +55,86 @@ export default function FocusView({ focus, now, todayTasks, tasks, startFocus, s
               )}
             </div>
           )}
+
+          {/* Mid-session task switch — opens an inline picker. Picking a task
+              records the current session and starts a fresh one without
+              resetting the timer. */}
+          {!isBreak && showSwitchPicker && (
+            <div className="mt-5 text-left">
+              <div className="flex items-center justify-between mb-3">
+                <div className="eyebrow flex items-center gap-1.5">
+                  <Shuffle className="w-3 h-3" /> Switch focus to
+                </div>
+                <button
+                  onClick={() => setShowSwitchPicker(false)}
+                  className="text-ink-300 hover:text-ink text-[12px] font-display italic flex items-center gap-1"
+                >
+                  <X className="w-3 h-3" /> cancel
+                </button>
+              </div>
+              {todayTasks.length === 0 ? (
+                <p className="font-body italic text-[13px] text-ink-300 text-center py-3">No today tasks to switch to.</p>
+              ) : (
+                <div className="space-y-1 max-h-72 overflow-y-auto">
+                  {todayTasks.map((t) => {
+                    const isCurrent = t.id === focus.taskId;
+                    return (
+                      <button
+                        key={t.id}
+                        onClick={() => {
+                          if (isCurrent) { setShowSwitchPicker(false); return; }
+                          switchFocusTask?.(t.id);
+                          setShowSwitchPicker(false);
+                        }}
+                        disabled={isCurrent}
+                        className={`w-full text-left px-3 py-2 border rounded-notebook transition ${
+                          isCurrent
+                            ? 'border-paper-400 bg-paper-100/60 cursor-default'
+                            : 'border-paper-400 hover:border-ink hover:bg-paper-100/40'
+                        }`}
+                      >
+                        <span className={`text-[14px] ${isCurrent ? 'text-ink-300 italic' : 'text-ink'}`}>{t.text}</span>
+                        {isCurrent && (
+                          <span className="ml-2 font-mono text-[10px] uppercase tracking-[.15em] text-oxblood-500">current</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="mt-3 text-[11px] font-body italic text-ink-300 text-center">
+                Timer keeps running. Time on the previous task is saved.
+              </div>
+            </div>
+          )}
           {isBreak && (
             <div className="mt-5 font-body italic text-[14px] text-ink-500">
               Stretch. Sip water. Look at something far away.
             </div>
           )}
-          <div className="mt-6 flex gap-2 justify-center">
+          <div className="mt-6 flex gap-2 justify-center flex-wrap">
             {isBreak ? (
               <button onClick={skipBreak} className="px-5 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook font-display italic text-[14px]">Done with break</button>
             ) : (
-              <button onClick={stopFocus} className="px-5 py-2 border border-paper-400 hover:border-ink text-ink rounded-notebook font-display italic text-[14px] flex items-center gap-2">
-                <Square className="w-3.5 h-3.5" /> Stop
-              </button>
-            )}
-            {pinnedTask && !isBreak && (
-              <button onClick={() => { updateTask(pinnedTask.id, { status: 'done', completedAt: Date.now() }); stopFocus(); }} className="px-5 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook font-display italic text-[14px] flex items-center gap-2">
-                <Check className="w-3.5 h-3.5" /> Mark done
-              </button>
+              <>
+                <button onClick={stopFocus} className="px-5 py-2 border border-paper-400 hover:border-ink text-ink rounded-notebook font-display italic text-[14px] flex items-center gap-2">
+                  <Square className="w-3.5 h-3.5" /> Stop
+                </button>
+                {!showSwitchPicker && todayTasks.length > 0 && (
+                  <button
+                    onClick={() => setShowSwitchPicker(true)}
+                    className="px-5 py-2 border border-paper-400 hover:border-ink text-ink rounded-notebook font-display italic text-[14px] flex items-center gap-2"
+                    title="Switch to a different task without losing time logged so far"
+                  >
+                    <Shuffle className="w-3.5 h-3.5" /> Switch task
+                  </button>
+                )}
+                {pinnedTask && (
+                  <button onClick={() => { updateTask(pinnedTask.id, { status: 'done', completedAt: Date.now() }); stopFocus(); }} className="px-5 py-2 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook font-display italic text-[14px] flex items-center gap-2">
+                    <Check className="w-3.5 h-3.5" /> Mark done
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>

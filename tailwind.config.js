@@ -10,6 +10,24 @@ blockColors.forEach((c) => {
   safelist.push(`border-${c}-200`, `border-${c}-300`);
 });
 
+// Custom Pocket Notebook palette: force-include every shade we actually use.
+// Tailwind v3 JIT *should* detect these from source, but the dev-server cache
+// can get stuck if the colors were added mid-session. Safelisting fixes it
+// deterministically and survives future config edits.
+const customColors = ['paper', 'ink', 'oxblood'];
+customColors.forEach((c) => {
+  safelist.push(c, `bg-${c}`, `text-${c}`, `border-${c}`, `ring-${c}`);
+  [50, 100, 200, 300, 400, 500, 600, 700].forEach((shade) => {
+    safelist.push(`bg-${c}-${shade}`, `bg-${c}-${shade}/40`, `bg-${c}-${shade}/60`);
+    safelist.push(`text-${c}-${shade}`);
+    safelist.push(`border-${c}-${shade}`, `border-${c}-${shade}/60`);
+    safelist.push(`ring-${c}-${shade}`);
+    safelist.push(`hover:bg-${c}-${shade}`, `hover:text-${c}-${shade}`, `hover:border-${c}-${shade}`);
+    safelist.push(`fill-${c}-${shade}`);
+    safelist.push(`disabled:bg-${c}-${shade}`, `disabled:text-${c}-${shade}`);
+  });
+});
+
 export default {
   content: [
     "./index.html",
