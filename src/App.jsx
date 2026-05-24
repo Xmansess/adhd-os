@@ -1,0 +1,542 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { uid, todayKey } from './lib/helpers';
+import { safeGet, safeSet, KEYS, DEFAULT_TIME_BLOCKS } from './lib/storage';
+import { computeCredits } from './lib/credits';
+import * as fs from './lib/fileStorage';
+
+import Header from './components/Header';
+import Sidebar from './components/Sidebar';
+
+import TodayView from './views/TodayView';
+import InboxView from './views/InboxView';
+import FocusView from './views/FocusView';
+import HabitsView from './views/HabitsView';
+import ProjectsView from './views/ProjectsView';
+import NotesView from './views/NotesView';
+import MoneyView from './views/MoneyView';
+import BooksView from './views/BooksView';
+import EducationView from './views/EducationView';
+import SettingsView from './views/SettingsView';
+
+export default function App() {
+  // === Navigation ===
+  const [tab, setTab] = useState('today');
+
+  // === Persisted state ===
+  const [tasks, setTasks] = useState([]);
+  const [habits, setHabits] = useState([]);
+  const [notes, setNotes] = useState([]);
+  const [transactions, setTransactions] = useState([]);
+  const [recurring, setRecurring] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [books, setBooks] = useState([]);
+  const [goals, setGoals] = useState([]);
+  const [top3, setTop3] = useState([]); // [{ kind: 'task'|'book'|'subgoal', id }]
+  const [timeBlocks, setTimeBlocks] = useState(DEFAULT_TIME_BLOCKS);
+  const [bookProgress, setBookProgress] = useState({}); // { [dateKey]: { [bookId]: pagesRead } }
+  const [goalProgress, setGoalProgress] = useState({}); // { [dateKey]: { [subgoalId]: true } }
+  const [moneySettings, setMoneySettings] = useState({ currency: '$', salary: null, salaryDay: null, coolOffDays: 7 });
+  const [focus, setFocus] = useState({ status: 'idle', endTime: null, totalSeconds: 25 * 60, taskId: null, sessionsToday: 0, sessionDate: todayKey() });
+
+  // === UI-only state ===
+  const [openProjectId, setOpenProjectId] = useState(null);
+  const [openGoalId, setOpenGoalId] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const [now, setNow] = useState(new Date());
+  const loadedRef = useRef(false);
+
+  // Tick clock every second
+  useEffect(() => {
+    const i = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(i);
+  }, []);
+
+  // Initial load
+  useEffect(() => {
+    let cancelled = false;
+    const failsafe = setTimeout(() => {
+      if (!cancelled && !loadedRef.current) {
+        loadedRef.current = true;
+        setLoaded(true);
+      }
+    }, 2000);
+    (async () => {
+      try {
+        // Try to silently restore a previously-connected folder before reading.
+        // If granted, safeGet() will prefer disk; if not (or unsupported), it falls back to localStorage.
+        await fs.tryRestore().catch(() => {});
+
+        const [t, h, n, f, tx, rc, wl, cat, ms, pr, bk, gl, t3, tb, bp, gp] = await Promise.all([
+          safeGet(KEYS.tasks), safeGet(KEYS.habits), safeGet(KEYS.notes), safeGet(KEYS.focus),
+          safeGet(KEYS.transactions), safeGet(KEYS.recurring), safeGet(KEYS.wishlist),
+          safeGet(KEYS.categories), safeGet(KEYS.moneySettings), safeGet(KEYS.projects),
+          safeGet(KEYS.books), safeGet(KEYS.goals), safeGet(KEYS.top3), safeGet(KEYS.timeBlocks),
+          safeGet(KEYS.bookProgress), safeGet(KEYS.goalProgress),
+        ]);
+        if (cancelled) return;
+        if (t) setTasks(t);
+        if (h) setHabits(h);
+        if (n) setNotes(n);
+        if (tx) setTransactions(tx);
+        if (rc) setRecurring(rc);
+        if (wl) setWishlist(wl);
+        if (cat) setCategories(cat);
+        if (pr) setProjects(pr);
+        if (bk) setBooks(bk);
+        if (gl) setGoals(gl);
+        if (t3) setTop3(t3);
+        if (tb && Array.isArray(tb) && tb.length > 0) setTimeBlocks(tb);
+        if (bp) setBookProgress(bp);
+        if (gp) setGoalProgress(gp);
+        if (ms) {
+          const migrated = { ...ms };
+          if (ms.monthlyBudget && !ms.salary) {
+            migrated.salary = ms.monthlyBudget;
+            delete migrated.monthlyBudget;
+          }
+          setMoneySettings((m) => ({ ...m, ...migrated }));
+        }
+        if (f) {
+          const fixed = f.sessionDate === todayKey() ? f : { ...f, sessionsToday: 0, sessionDate: todayKey() };
+          if (fixed.status !== 'idle' && fixed.endTime && fixed.endTime < Date.now()) {
+            fixed.status = 'idle';
+            fixed.endTime = null;
+          }
+          setFocus(fixed);
+        }
+      } catch (e) {
+        console.error('Load failed:', e);
+      } finally {
+        if (!cancelled) {
+          clearTimeout(failsafe);
+          loadedRef.current = true;
+          setLoaded(true);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+      clearTimeout(failsafe);
+    };
+  }, []);
+
+  // Persist on change
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.tasks, tasks); }, [tasks]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.habits, habits); }, [habits]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.notes, notes); }, [notes]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.focus, focus); }, [focus]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.transactions, transactions); }, [transactions]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.recurring, recurring); }, [recurring]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.wishlist, wishlist); }, [wishlist]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.categories, categories); }, [categories]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.projects, projects); }, [projects]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.moneySettings, moneySettings); }, [moneySettings]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.books, books); }, [books]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.goals, goals); }, [goals]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.top3, top3); }, [top3]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.timeBlocks, timeBlocks); }, [timeBlocks]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.bookProgress, bookProgress); }, [bookProgress]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.goalProgress, goalProgress); }, [goalProgress]);
+
+  // Focus timer tick
+  useEffect(() => {
+    if (focus.status === 'idle' || !focus.endTime) return;
+    const check = setInterval(() => {
+      if (Date.now() >= focus.endTime) {
+        clearInterval(check);
+        if (focus.status === 'running') {
+          try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.connect(g); g.connect(ctx.destination);
+            o.frequency.value = 880;
+            g.gain.setValueAtTime(0.1, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+            o.start(); o.stop(ctx.currentTime + 0.8);
+          } catch {}
+          setFocus((f) => ({ ...f, status: 'break', endTime: Date.now() + 5 * 60 * 1000, sessionsToday: f.sessionsToday + 1 }));
+        } else {
+          setFocus((f) => ({ ...f, status: 'idle', endTime: null, taskId: null }));
+        }
+      }
+    }, 500);
+    return () => clearInterval(check);
+  }, [focus.status, focus.endTime]);
+
+  // === Task ops ===
+  const addTask = (text, statusOrOpts = 'inbox', extra = {}) => {
+    if (!text.trim()) return;
+    const opts = typeof statusOrOpts === 'string' ? { status: statusOrOpts, ...extra } : statusOrOpts;
+    const { status = 'inbox', projectId = null, scheduledTime = null, fromHabitId = null, priority = null, dueDate = null, blockId = null } = opts;
+    setTasks((prev) => [{
+      id: uid(), text: text.trim(), status, projectId, scheduledTime, fromHabitId, priority, dueDate, blockId,
+      createdAt: Date.now(),
+    }, ...prev]);
+  };
+  const updateTask = (id, patch) => {
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    if (patch.status === 'done') {
+      const task = tasks.find((t) => t.id === id);
+      if (task && task.fromHabitId) {
+        const tk = todayKey();
+        setHabits((prev) => prev.map((h) => {
+          if (h.id !== task.fromHabitId) return h;
+          if (h.completions[tk]) return h;
+          return { ...h, completions: { ...h.completions, [tk]: true } };
+        }));
+      }
+    }
+  };
+  const deleteTask = (id) => setTasks((prev) => prev.filter((t) => t.id !== id));
+
+  // === Habit ops ===
+  const addHabit = (name, purpose = '') => {
+    if (!name.trim()) return;
+    setHabits((prev) => [...prev, { id: uid(), name: name.trim(), purpose: purpose.trim(), completions: {} }]);
+  };
+  const updateHabit = (id, patch) => setHabits((prev) => prev.map((h) => (h.id === id ? { ...h, ...patch } : h)));
+  const toggleHabit = (id, dKey) => {
+    setHabits((prev) => prev.map((h) => {
+      if (h.id !== id) return h;
+      const c = { ...h.completions };
+      if (c[dKey]) delete c[dKey]; else c[dKey] = true;
+      return { ...h, completions: c };
+    }));
+  };
+  const deleteHabit = (id) => setHabits((prev) => prev.filter((h) => h.id !== id));
+  const addHabitAsTask = (habit) => {
+    const existing = tasks.find((t) => t.fromHabitId === habit.id && t.status === 'today');
+    if (existing) return;
+    addTask(habit.name, { status: 'today', fromHabitId: habit.id });
+  };
+
+  // === Note ops ===
+  const addNote = () => {
+    const n = { id: uid(), title: '', body: '', labels: [], updatedAt: Date.now() };
+    setNotes((prev) => [n, ...prev]);
+    return n.id;
+  };
+  const updateNote = (id, patch) => setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, ...patch, updatedAt: Date.now() } : n)));
+  const deleteNote = (id) => setNotes((prev) => prev.filter((n) => n.id !== id));
+
+  // === Project ops ===
+  const addProject = (name, description = '', emoji = '') => {
+    if (!name.trim()) return null;
+    const id = uid();
+    setProjects((prev) => [...prev, { id, name: name.trim(), description: description.trim(), emoji: emoji || '📁', createdAt: Date.now() }]);
+    return id;
+  };
+  const updateProject = (id, patch) => setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  const deleteProject = (id) => {
+    setProjects((prev) => prev.filter((p) => p.id !== id));
+    setTasks((prev) => prev.map((t) => (t.projectId === id ? { ...t, projectId: null } : t)));
+  };
+
+  // === Money ops ===
+  const addTransaction = (amount, note, type = 'expense', categoryId = null, source = null) => {
+    const num = parseFloat(amount);
+    if (!num || num <= 0) return;
+    setTransactions((prev) => [{ id: uid(), amount: num, note: (note || '').trim(), type, categoryId, source, date: new Date().toISOString() }, ...prev]);
+  };
+  const updateTransaction = (id, patch) => setTransactions((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+  const deleteTransaction = (id) => setTransactions((prev) => prev.filter((t) => t.id !== id));
+
+  const addRecurring = (name, amount, dayOfMonth, kind = 'bill') => {
+    const num = parseFloat(amount);
+    if (!name.trim() || !num) return;
+    let day = null;
+    if (dayOfMonth) {
+      const d = parseInt(dayOfMonth, 10);
+      if (d >= 1 && d <= 31) day = d;
+    }
+    setRecurring((prev) => [...prev, { id: uid(), name: name.trim(), amount: num, dayOfMonth: day, kind }]);
+  };
+  const updateRecurring = (id, patch) => setRecurring((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const deleteRecurring = (id) => setRecurring((prev) => prev.filter((r) => r.id !== id));
+
+  const addWishlist = (name, amount, notes) => {
+    const num = parseFloat(amount);
+    if (!name.trim() || !num) return;
+    setWishlist((prev) => [{ id: uid(), name: name.trim(), amount: num, notes: (notes || '').trim(), addedAt: Date.now() }, ...prev]);
+  };
+  const updateWishlist = (id, patch) => setWishlist((prev) => prev.map((w) => (w.id === id ? { ...w, ...patch } : w)));
+  const deleteWishlist = (id) => setWishlist((prev) => prev.filter((w) => w.id !== id));
+  const buyFromWishlist = (id) => {
+    const item = wishlist.find((w) => w.id === id);
+    if (!item) return;
+    addTransaction(item.amount, item.name + ' (wishlist)');
+    deleteWishlist(id);
+  };
+
+  const addCategory = (name, plannedAmount, emoji) => {
+    const num = parseFloat(plannedAmount);
+    if (!name.trim() || !num) return;
+    setCategories((prev) => [...prev, { id: uid(), name: name.trim(), plannedAmount: num, emoji: emoji || '' }]);
+  };
+  const updateCategory = (id, patch) => setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  const deleteCategory = (id) => {
+    setCategories((prev) => prev.filter((c) => c.id !== id));
+    setTransactions((prev) => prev.map((t) => (t.categoryId === id ? { ...t, categoryId: null } : t)));
+  };
+
+  const logPaycheck = () => {
+    if (!moneySettings.salary) return;
+    addTransaction(moneySettings.salary, 'Paycheck', 'income', null, 'salary');
+  };
+
+  // === Focus ops ===
+  const startFocus = (taskId, minutes) =>
+    setFocus((f) => ({ ...f, status: 'running', endTime: Date.now() + minutes * 60 * 1000, totalSeconds: minutes * 60, taskId, sessionDate: todayKey() }));
+  const stopFocus = () => setFocus((f) => ({ ...f, status: 'idle', endTime: null, taskId: null }));
+  const skipBreak = () => setFocus((f) => ({ ...f, status: 'idle', endTime: null, taskId: null }));
+
+  // === Books ops ===
+  const addBook = (patch) => {
+    setBooks((prev) => [{ id: uid(), status: 'backlog', startedAt: null, finishedAt: null, ...patch }, ...prev]);
+  };
+  const updateBook = (id, patch) => setBooks((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+  const deleteBook = (id) => {
+    setBooks((prev) => prev.filter((b) => b.id !== id));
+    // Also clean from top3
+    setTop3((prev) => prev.filter((r) => !(r.kind === 'book' && r.id === id)));
+  };
+  const startReading = (id) =>
+    setBooks((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'reading', startedAt: b.startedAt || Date.now() } : b)));
+  const finishBook = (id) =>
+    setBooks((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'done', finishedAt: Date.now() } : b)));
+  const returnToBacklog = (id) =>
+    setBooks((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'backlog' } : b)));
+
+  // Record reading done for today: advance currentPage by dailyGoalPages, mark progress.
+  const recordReadingDone = (bookId) => {
+    const tk = todayKey();
+    const book = books.find((b) => b.id === bookId);
+    if (!book) return;
+    setBookProgress((prev) => {
+      const day = { ...(prev[tk] || {}) };
+      day[bookId] = book.dailyGoalPages;
+      return { ...prev, [tk]: day };
+    });
+    setBooks((prev) => prev.map((b) => {
+      if (b.id !== bookId) return b;
+      const nextPage = b.currentPage + b.dailyGoalPages;
+      const cap = b.totalPages ? Math.min(nextPage, b.totalPages) : nextPage;
+      const finishing = b.totalPages && nextPage >= b.totalPages;
+      return { ...b, currentPage: cap, ...(finishing ? { status: 'done', finishedAt: Date.now() } : {}) };
+    }));
+  };
+  const recordReadingUndo = (bookId) => {
+    const tk = todayKey();
+    const book = books.find((b) => b.id === bookId);
+    if (!book) return;
+    const recorded = bookProgress[tk]?.[bookId];
+    setBookProgress((prev) => {
+      if (!prev[tk]) return prev;
+      const day = { ...prev[tk] };
+      delete day[bookId];
+      const next = { ...prev };
+      if (Object.keys(day).length === 0) delete next[tk]; else next[tk] = day;
+      return next;
+    });
+    if (recorded) {
+      setBooks((prev) => prev.map((b) => (b.id === bookId ? { ...b, currentPage: Math.max(0, b.currentPage - recorded), status: b.status === 'done' ? 'reading' : b.status } : b)));
+    }
+  };
+
+  // === Education / Goals ops ===
+  const addGoal = (patch) => {
+    setGoals((prev) => [{ id: uid(), subgoals: [], createdAt: Date.now(), ...patch }, ...prev]);
+  };
+  const updateGoal = (id, patch) => setGoals((prev) => prev.map((g) => (g.id === id ? { ...g, ...patch } : g)));
+  const deleteGoal = (id) => {
+    // Compute the doomed subgoal IDs from current state BEFORE we mutate,
+    // so the Top 3 cleanup uses fresh data even if multiple deletes race.
+    const doomed = goals.find((g) => g.id === id);
+    const subIds = new Set((doomed?.subgoals || []).map((s) => s.id));
+    setGoals((prev) => prev.filter((g) => g.id !== id));
+    setTop3((prev) => prev.filter((r) => !(r.kind === 'subgoal' && subIds.has(r.id))));
+  };
+  const addSubgoal = (goalId, patch) => {
+    setGoals((prev) => prev.map((g) => {
+      if (g.id !== goalId) return g;
+      return { ...g, subgoals: [...(g.subgoals || []), { id: uid(), status: 'open', activeForToday: false, ...patch }] };
+    }));
+  };
+  const updateSubgoal = (goalId, subId, patch) => {
+    setGoals((prev) => prev.map((g) => {
+      if (g.id !== goalId) return g;
+      return { ...g, subgoals: (g.subgoals || []).map((s) => (s.id === subId ? { ...s, ...patch } : s)) };
+    }));
+  };
+  const deleteSubgoal = (goalId, subId) => {
+    setGoals((prev) => prev.map((g) => {
+      if (g.id !== goalId) return g;
+      return { ...g, subgoals: (g.subgoals || []).filter((s) => s.id !== subId) };
+    }));
+    setTop3((prev) => prev.filter((r) => !(r.kind === 'subgoal' && r.id === subId)));
+  };
+  const toggleSubgoalToday = (goalId, subId) => {
+    setGoals((prev) => prev.map((g) => {
+      if (g.id !== goalId) return g;
+      return {
+        ...g,
+        subgoals: (g.subgoals || []).map((s) => (s.id === subId ? { ...s, activeForToday: !s.activeForToday } : s)),
+      };
+    }));
+  };
+  const completeSubgoalForToday = (goalId, subId) => {
+    const tk = todayKey();
+    setGoalProgress((prev) => {
+      const day = { ...(prev[tk] || {}) };
+      day[subId] = true;
+      return { ...prev, [tk]: day };
+    });
+  };
+  const uncompleteSubgoalForToday = (goalId, subId) => {
+    const tk = todayKey();
+    setGoalProgress((prev) => {
+      if (!prev[tk]) return prev;
+      const day = { ...prev[tk] };
+      delete day[subId];
+      const next = { ...prev };
+      if (Object.keys(day).length === 0) delete next[tk]; else next[tk] = day;
+      return next;
+    });
+  };
+
+  // === Reload all data from the connected folder ===
+  // Used by Settings when the user re-connects or wants to pull fresh from disk.
+  const reloadFromDisk = async () => {
+    if (!fs.isConnected()) return;
+    const dump = await fs.readAllToObject();
+    if (dump[KEYS.tasks])         setTasks(dump[KEYS.tasks]);
+    if (dump[KEYS.habits])        setHabits(dump[KEYS.habits]);
+    if (dump[KEYS.notes])         setNotes(dump[KEYS.notes]);
+    if (dump[KEYS.focus])         setFocus(dump[KEYS.focus]);
+    if (dump[KEYS.transactions])  setTransactions(dump[KEYS.transactions]);
+    if (dump[KEYS.recurring])     setRecurring(dump[KEYS.recurring]);
+    if (dump[KEYS.wishlist])      setWishlist(dump[KEYS.wishlist]);
+    if (dump[KEYS.categories])    setCategories(dump[KEYS.categories]);
+    if (dump[KEYS.projects])      setProjects(dump[KEYS.projects]);
+    if (dump[KEYS.books])         setBooks(dump[KEYS.books]);
+    if (dump[KEYS.goals])         setGoals(dump[KEYS.goals]);
+    if (dump[KEYS.top3])          setTop3(dump[KEYS.top3]);
+    if (dump[KEYS.timeBlocks] && Array.isArray(dump[KEYS.timeBlocks]) && dump[KEYS.timeBlocks].length > 0) {
+      setTimeBlocks(dump[KEYS.timeBlocks]);
+    }
+    if (dump[KEYS.bookProgress])  setBookProgress(dump[KEYS.bookProgress]);
+    if (dump[KEYS.goalProgress])  setGoalProgress(dump[KEYS.goalProgress]);
+    if (dump[KEYS.moneySettings]) setMoneySettings((m) => ({ ...m, ...dump[KEYS.moneySettings] }));
+  };
+
+  // === Top 3 ops ===
+  const toggleTop3 = (item) => {
+    const kind = item.kind;
+    const id =
+      kind === 'task' ? item.task.id :
+      kind === 'book' ? item.book.id :
+      kind === 'subgoal' ? item.subgoal.id : null;
+    if (!id) return;
+    setTop3((prev) => {
+      const exists = prev.find((r) => r.kind === kind && r.id === id);
+      if (exists) return prev.filter((r) => !(r.kind === kind && r.id === id));
+      if (prev.length >= 3) return prev; // hard cap
+      return [...prev, { kind, id }];
+    });
+  };
+
+  if (!loaded) {
+    return (
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
+        <div className="text-stone-400 text-sm">Loading your space…</div>
+      </div>
+    );
+  }
+
+  const todayTasks = tasks.filter((t) => t.status === 'today');
+  const inboxTasks = tasks.filter((t) => t.status === 'inbox');
+  const laterTasks = tasks.filter((t) => t.status === 'later');
+  const doneToday = tasks.filter((t) => t.status === 'done' && t.completedAt && new Date(t.completedAt).toDateString() === new Date().toDateString());
+
+  const credits = computeCredits(habits, tasks, transactions);
+  const tk = todayKey();
+  const bookProgressToday = bookProgress[tk] || {};
+  const subgoalDoneToday = goalProgress[tk] || {};
+
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-900" style={{ fontFamily: 'ui-sans-serif, system-ui, -apple-system' }}>
+      <Sidebar tab={tab} setTab={setTab} focusActive={focus.status !== 'idle'} />
+      <main className="ml-56 min-h-screen">
+        <div className="max-w-3xl mx-auto px-6 pt-6 pb-12">
+          <Header now={now} />
+          <div className="mt-6">
+            {tab === 'today' && (
+              <TodayView
+                tasks={tasks} todayTasks={todayTasks} inboxTasks={inboxTasks} doneToday={doneToday}
+                habits={habits} projects={projects} credits={credits} timeBlocks={timeBlocks}
+                books={books} goals={goals} bookProgressToday={bookProgressToday} subgoalDoneToday={subgoalDoneToday}
+                addTask={addTask} updateTask={updateTask} deleteTask={deleteTask}
+                setTab={setTab} addHabitAsTask={addHabitAsTask}
+                top3={top3} toggleTop3={toggleTop3}
+                recordReadingDone={recordReadingDone} recordReadingUndo={recordReadingUndo}
+                completeSubgoalForToday={completeSubgoalForToday} uncompleteSubgoalForToday={uncompleteSubgoalForToday}
+                now={now}
+              />
+            )}
+            {tab === 'inbox' && (
+              <InboxView inboxTasks={inboxTasks} laterTasks={laterTasks} projects={projects} timeBlocks={timeBlocks}
+                addTask={addTask} updateTask={updateTask} deleteTask={deleteTask} />
+            )}
+            {tab === 'focus' && (
+              <FocusView focus={focus} now={now} todayTasks={todayTasks} tasks={tasks}
+                startFocus={startFocus} stopFocus={stopFocus} skipBreak={skipBreak} updateTask={updateTask} />
+            )}
+            {tab === 'books' && (
+              <BooksView books={books} addBook={addBook} updateBook={updateBook} deleteBook={deleteBook}
+                startReading={startReading} finishBook={finishBook} returnToBacklog={returnToBacklog} />
+            )}
+            {tab === 'education' && (
+              <EducationView goals={goals} addGoal={addGoal} updateGoal={updateGoal} deleteGoal={deleteGoal}
+                addSubgoal={addSubgoal} updateSubgoal={updateSubgoal} deleteSubgoal={deleteSubgoal}
+                toggleSubgoalToday={toggleSubgoalToday}
+                openGoalId={openGoalId} setOpenGoalId={setOpenGoalId} />
+            )}
+            {tab === 'habits' && (
+              <HabitsView habits={habits} addHabit={addHabit} updateHabit={updateHabit} toggleHabit={toggleHabit} deleteHabit={deleteHabit} addHabitAsTask={addHabitAsTask} tasks={tasks} />
+            )}
+            {tab === 'projects' && (
+              <ProjectsView projects={projects} tasks={tasks} openProjectId={openProjectId} setOpenProjectId={setOpenProjectId}
+                addProject={addProject} updateProject={updateProject} deleteProject={deleteProject}
+                addTask={addTask} updateTask={updateTask} deleteTask={deleteTask}
+                timeBlocks={timeBlocks} />
+            )}
+            {tab === 'money' && (
+              <MoneyView
+                transactions={transactions} recurring={recurring} wishlist={wishlist} categories={categories} settings={moneySettings}
+                addTransaction={addTransaction} updateTransaction={updateTransaction} deleteTransaction={deleteTransaction}
+                addRecurring={addRecurring} updateRecurring={updateRecurring} deleteRecurring={deleteRecurring}
+                addWishlist={addWishlist} updateWishlist={updateWishlist} deleteWishlist={deleteWishlist} buyFromWishlist={buyFromWishlist}
+                addCategory={addCategory} updateCategory={updateCategory} deleteCategory={deleteCategory}
+                logPaycheck={logPaycheck}
+                updateSettings={(p) => setMoneySettings((s) => ({ ...s, ...p }))} />
+            )}
+            {tab === 'notes' && (
+              <NotesView notes={notes} addNote={addNote} updateNote={updateNote} deleteNote={deleteNote} />
+            )}
+            {tab === 'settings' && (
+              <SettingsView
+                timeBlocks={timeBlocks}
+                setTimeBlocks={setTimeBlocks}
+                onReloadFromDisk={reloadFromDisk}
+              />
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

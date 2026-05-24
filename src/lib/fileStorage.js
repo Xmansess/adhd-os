@@ -1,0 +1,237 @@
+// File System Access API wrapper.
+// User picks a folder once; we mirror every app data key to a JSON file inside it.
+// localStorage stays as the fast cache; the folder is the source of truth when connected.
+//
+// Compatibility: Chromium-based browsers (Chrome, Edge, Brave, Opera).
+// Falls back gracefully — call sites should treat "not supported" / "not connected" as no-op.
+
+import { KEYS } from './storage';
+
+const DB_NAME = 'adhd-os-fs';
+const DB_VERSION = 1;
+const STORE = 'handles';
+const HANDLE_KEY = 'dir';
+
+let dirHandle = null;
+let _suppressMirror = false; // true during initial sync-out to avoid feedback loop
+
+// ===== IndexedDB plumbing for persisting the directory handle =====
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function dbPut(value) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).put(value, HANDLE_KEY);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function dbGet() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).get(HANDLE_KEY);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function dbDelete() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(HANDLE_KEY);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// ===== Public API =====
+
+export function isSupported() {
+  return typeof window !== 'undefined' && 'showDirectoryPicker' in window;
+}
+
+export function isConnected() {
+  return dirHandle !== null;
+}
+
+/**
+ * Status snapshot for the UI.
+ * Returns: { connected, name, needsPermission, error }
+ */
+export async function getStatus() {
+  if (!isSupported()) return { connected: false, name: null, needsPermission: false, error: null };
+  if (dirHandle) {
+    try {
+      const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+      if (perm === 'granted') return { connected: true, name: dirHandle.name, needsPermission: false, error: null };
+    } catch {}
+  }
+  const stored = await dbGet().catch(() => null);
+  if (stored) {
+    try {
+      const perm = await stored.queryPermission({ mode: 'readwrite' });
+      if (perm === 'granted') {
+        dirHandle = stored;
+        return { connected: true, name: stored.name, needsPermission: false, error: null };
+      }
+      return { connected: false, name: stored.name, needsPermission: true, error: null };
+    } catch (e) {
+      return { connected: false, name: null, needsPermission: false, error: e.message };
+    }
+  }
+  return { connected: false, name: null, needsPermission: false, error: null };
+}
+
+/**
+ * Show the OS folder picker and persist the handle.
+ * Must be called in response to a user gesture (click).
+ */
+export async function connectFolder() {
+  if (!isSupported()) throw new Error('File System Access API not supported in this browser');
+  const handle = await window.showDirectoryPicker({ mode: 'readwrite', id: 'adhd-os-data', startIn: 'documents' });
+  // Verify we got readwrite
+  const perm = await handle.queryPermission({ mode: 'readwrite' });
+  if (perm !== 'granted') {
+    const req = await handle.requestPermission({ mode: 'readwrite' });
+    if (req !== 'granted') throw new Error('Read/write permission denied');
+  }
+  await dbPut(handle);
+  dirHandle = handle;
+  return handle;
+}
+
+/**
+ * Re-request permission on a previously-stored handle. Must be in a user gesture.
+ * Returns true if access was granted.
+ */
+export async function requestPermission() {
+  if (!isSupported()) return false;
+  const stored = dirHandle || (await dbGet().catch(() => null));
+  if (!stored) return false;
+  try {
+    const perm = await stored.requestPermission({ mode: 'readwrite' });
+    if (perm === 'granted') {
+      dirHandle = stored;
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
+/**
+ * Forget the connected folder. Files remain; we just lose the handle.
+ */
+export async function disconnectFolder() {
+  dirHandle = null;
+  await dbDelete().catch(() => {});
+}
+
+/** Try to silently restore a previously-granted handle. Returns true on success. */
+export async function tryRestore() {
+  if (!isSupported()) return false;
+  const stored = await dbGet().catch(() => null);
+  if (!stored) return false;
+  try {
+    const perm = await stored.queryPermission({ mode: 'readwrite' });
+    if (perm === 'granted') {
+      dirHandle = stored;
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
+// ===== Per-file IO =====
+
+/** "adhd-os:tasks" → "tasks.json"  */
+export function keyToFile(key) {
+  return key.replace(/^adhd-os:/, '') + '.json';
+}
+
+export async function writeJson(filename, data) {
+  if (!dirHandle) return false;
+  if (_suppressMirror) return false;
+  try {
+    const file = await dirHandle.getFileHandle(filename, { create: true });
+    const writable = await file.createWritable();
+    await writable.write(JSON.stringify(data, null, 2));
+    await writable.close();
+    return true;
+  } catch (e) {
+    console.error('[fileStorage] write failed', filename, e);
+    return false;
+  }
+}
+
+export async function readJson(filename) {
+  if (!dirHandle) return null;
+  try {
+    const file = await dirHandle.getFileHandle(filename);
+    const blob = await file.getFile();
+    const text = await blob.text();
+    if (!text.trim()) return null;
+    return JSON.parse(text);
+  } catch (e) {
+    if (e.name === 'NotFoundError') return null;
+    console.error('[fileStorage] read failed', filename, e);
+    return null;
+  }
+}
+
+export async function writeForKey(key, data) {
+  return writeJson(keyToFile(key), data);
+}
+
+export async function readForKey(key) {
+  return readJson(keyToFile(key));
+}
+
+/**
+ * Pull every known key from disk into memory. Returns a { key: value } object.
+ * Missing files come back as null; the caller decides whether to keep the in-memory state.
+ */
+export async function readAllToObject() {
+  const out = {};
+  for (const key of Object.values(KEYS)) {
+    out[key] = await readForKey(key);
+  }
+  return out;
+}
+
+/**
+ * One-shot: write everything currently in localStorage to the folder.
+ * Useful after the user connects an empty folder for the first time.
+ */
+export async function syncAllFromLocalStorage() {
+  if (!isConnected()) return;
+  for (const key of Object.values(KEYS)) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (raw === null) continue;
+      let parsed;
+      try { parsed = JSON.parse(raw); } catch { parsed = raw; }
+      await writeForKey(key, parsed);
+    } catch (e) {
+      console.error('[fileStorage] initial sync failed for', key, e);
+    }
+  }
+}
+
+export function suppressMirror(flag) {
+  _suppressMirror = !!flag;
+}

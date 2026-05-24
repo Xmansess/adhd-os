@@ -1,0 +1,129 @@
+// Pure helpers: ids, dates, formatting. No React, no DOM.
+
+export const uid = () => Math.random().toString(36).slice(2, 11);
+
+export const dateKey = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export const todayKey = () => dateKey(new Date());
+
+export const getLastNDays = (n) => {
+  const out = [];
+  const today = new Date();
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    out.push(dateKey(d));
+  }
+  return out;
+};
+
+export const getStreak = (completions) => {
+  let streak = 0;
+  const today = new Date();
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    if (completions[dateKey(d)]) streak++;
+    else if (i === 0) continue;
+    else break;
+  }
+  return streak;
+};
+
+export const getLastNCount = (completions, n) => {
+  let c = 0;
+  const today = new Date();
+  for (let i = 0; i < n; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    if (completions[dateKey(d)]) c++;
+  }
+  return c;
+};
+
+export const getGreeting = () => {
+  const h = new Date().getHours();
+  if (h < 5) return 'Up late';
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  if (h < 21) return 'Good evening';
+  return 'Winding down';
+};
+
+export const formatTime = (d) => {
+  let h = d.getHours();
+  const m = d.getMinutes();
+  const ampm = h >= 12 ? 'pm' : 'am';
+  h = h % 12 || 12;
+  return `${h}:${String(m).padStart(2, '0')} ${ampm}`;
+};
+
+export const formatTimeShort = (hhmm) => {
+  if (!hhmm) return '';
+  const [h, m] = hhmm.split(':').map(Number);
+  const ampm = h >= 12 ? 'pm' : 'am';
+  const h12 = h % 12 || 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+};
+
+export const formatDate = (d) =>
+  d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
+export const getDayProgress = (d) => {
+  const mins = d.getHours() * 60 + d.getMinutes();
+  return Math.max(0, Math.min(1, (mins - 6 * 60) / (16 * 60)));
+};
+
+export const isSameMonth = (iso, ref) => {
+  const d = new Date(iso);
+  return d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth();
+};
+
+export const isSameDay = (iso, ref) =>
+  new Date(iso).toDateString() === ref.toDateString();
+
+export const daysUntilDayOfMonth = (dayOfMonth) => {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const target = new Date(now.getFullYear(), now.getMonth(), Math.min(dayOfMonth, last));
+  if (target >= now) return Math.round((target - now) / 86400000);
+  const last2 = new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate();
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, Math.min(dayOfMonth, last2));
+  return Math.round((next - now) / 86400000);
+};
+
+export const daysSince = (ms) => Math.floor((Date.now() - ms) / 86400000);
+
+export const fmtMoney = (n, currency = '$') => {
+  const sign = n < 0 ? '-' : '';
+  const abs = Math.abs(n);
+  const s = abs.toLocaleString(undefined, {
+    minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  const postfix = ['֏', '₽'].includes(currency);
+  return postfix ? `${sign}${s} ${currency}` : `${sign}${currency}${s}`;
+};
+
+export const CURRENCY_OPTIONS = ['$', '€', '£', '֏', '₽', '¥', '₹'];
+
+// Parse "HH:MM" → minutes-since-midnight. Returns null for bad input.
+export const parseHM = (hhmm) => {
+  if (!hhmm || typeof hhmm !== 'string') return null;
+  const [h, m] = hhmm.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+};
+
+// Which time block does `now` fall into? Returns block or null.
+export const currentTimeBlock = (blocks, now = new Date()) => {
+  const m = now.getHours() * 60 + now.getMinutes();
+  return blocks.find((b) => {
+    const s = parseHM(b.start);
+    const e = parseHM(b.end);
+    if (s === null || e === null) return false;
+    return m >= s && m < e;
+  }) || null;
+};
