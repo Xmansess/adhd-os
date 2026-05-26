@@ -366,19 +366,29 @@ export default function TrainSessionView({ draft, profile, onComplete, onCancel 
         </div>
       </div>
 
-      {/* Volume per pattern */}
+      {/* Volume per pattern. Empty sessions render an empty-state hint instead
+          of dangling separators or "0 sets" rows. */}
       <div>
         <div className="eyebrow mb-2">Volume by pattern</div>
-        <div className="space-y-1 text-[13px]">
-          {Object.entries(volume).map(([pid, v]) => (
-            <div key={pid} className="flex items-center gap-3">
-              <span className="text-ink flex-1">{patternLabel(pid)}</span>
-              <span className="font-mono text-ink-500 tabular-nums">
-                {v.sets} sets · {v.reps > 0 && `${v.reps} reps`}{v.reps > 0 && v.seconds > 0 && ' · '}{v.seconds > 0 && `${v.seconds}s holds`}
-              </span>
-            </div>
-          ))}
-        </div>
+        {Object.keys(volume).length === 0 ? (
+          <p className="font-body italic text-[12px] text-ink-300">
+            No sets logged yet — you clicked through without entering numbers. The session still saves.
+          </p>
+        ) : (
+          <div className="space-y-1 text-[13px]">
+            {Object.entries(volume).map(([pid, v]) => {
+              const parts = [`${v.sets} sets`];
+              if (v.reps > 0) parts.push(`${v.reps} reps`);
+              if (v.seconds > 0) parts.push(`${v.seconds}s holds`);
+              return (
+                <div key={pid} className="flex items-center gap-3">
+                  <span className="text-ink flex-1">{patternLabel(pid)}</span>
+                  <span className="font-mono text-ink-500 tabular-nums">{parts.join(' · ')}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="pn-card p-4">

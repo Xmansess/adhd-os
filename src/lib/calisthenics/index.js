@@ -164,17 +164,22 @@ function buildOnboardingSession(profile) {
 
 /**
  * Total volume per pattern (sum of reps across all sets, or seconds for holds).
- * Used on the session summary screen.
+ * Used on the session summary screen. Only counts sets that have at least one
+ * logged value — an empty set (user clicked through without entering reps/sec)
+ * shouldn't contribute to the total.
  */
 export function computeSessionVolume(session) {
   const out = {};
   for (const ex of session.exercises || []) {
     const key = ex.pattern;
-    if (!out[key]) out[key] = { reps: 0, seconds: 0, sets: 0 };
     for (const s of ex.sets || []) {
+      const hasReps = typeof s.reps === 'number';
+      const hasSecs = typeof s.seconds === 'number';
+      if (!hasReps && !hasSecs) continue;
+      if (!out[key]) out[key] = { reps: 0, seconds: 0, sets: 0 };
       out[key].sets += 1;
-      if (typeof s.reps === 'number') out[key].reps += s.reps;
-      if (typeof s.seconds === 'number') out[key].seconds += s.seconds;
+      if (hasReps) out[key].reps += s.reps;
+      if (hasSecs) out[key].seconds += s.seconds;
     }
   }
   return out;
