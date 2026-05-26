@@ -2,11 +2,57 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ADHD OS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6efe1" />
+
+    <title>ADHD OS — a notebook for your day</title>
+    <meta name="description" content="A local-first daily-driver Life OS designed for ADHD brains: tasks, habits, time blocks, books, education, money, notes, and a calisthenics trainer — all on warm cream paper." />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Social preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ADHD OS — a notebook for your day" />
+    <meta property="og:description" content="Tasks, habits, time blocks, books, training, money — one calm cream-paper page for the whole day. Local-first, no account, no tracking." />
+    <meta property="og:image" content="/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ADHD OS — a notebook for your day" />
+    <meta name="twitter:description" content="Tasks, habits, time blocks, books, training, money — one calm cream-paper page for the whole day." />
+    <meta name="twitter:image" content="/og-image.png" />
+
+    <!-- Pre-React loader: a quick "Loading…" so the page doesn't flash blank.
+         Inline so it ships in the initial HTML, no extra request. -->
+    <style>
+      html, body { margin: 0; padding: 0; background: #f6efe1; }
+      #initial-loader {
+        position: fixed; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-family: Georgia, 'Cormorant Garamond', serif;
+        font-style: italic; font-size: 20px; color: #8c7556;
+        background: #f6efe1;
+        z-index: 0;
+      }
+      #initial-loader::after {
+        content: "";
+        display: inline-block;
+        margin-left: 8px;
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: #7c2d12;
+        animation: initialPulse 1.2s ease-in-out infinite;
+      }
+      @keyframes initialPulse {
+        0%, 100% { opacity: 0.25; }
+        50%      { opacity: 1; }
+      }
+      /* Hide once React mounts and writes children into #root */
+      #root:not(:empty) + #initial-loader { display: none; }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="initial-loader">a notebook for your day</div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
