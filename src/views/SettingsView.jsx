@@ -1,19 +1,54 @@
 import { useEffect, useState } from 'react';
-import { Settings as SettingsIcon, AlertCircle, HardDrive, Folder, FolderOpen, X, Check, Coins } from 'lucide-react';
-import { DEFAULT_TIME_BLOCKS } from '../lib/storage';
+import { Settings as SettingsIcon, AlertCircle, HardDrive, Folder, FolderOpen, X, Check, Coins, Cloud, CloudOff, RefreshCw, ArrowDown, ArrowUp } from 'lucide-react';
+import { DEFAULT_TIME_BLOCKS, KEYS } from '../lib/storage';
 import { CREDIT_SOURCES } from '../lib/credits';
 import TimeBlockEditor from '../components/TimeBlockEditor';
+import SyncSetupView from './SyncSetupView';
 import * as fs from '../lib/fileStorage';
+import * as syncEngine from '../lib/syncEngine';
+import * as gh from '../lib/githubSync';
 
-export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDisk }) {
+export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDisk, localValues }) {
+  // === Cloud sync UI state ===
+  const [syncStatus, setSyncStatus] = useState(() => syncEngine.getStatus());
+  const [showSyncSetup, setShowSyncSetup] = useState(false);
+
+  // === File storage UI state ===
+  // All hooks declared up-front to keep order stable across renders.
+  const [fsSupported] = useState(fs.isSupported());
+  const [fsStatus, setFsStatus] = useState({ connected: false, name: null, needsPermission: false, error: null });
+
+  useEffect(() => {
+    const unsub = syncEngine.subscribe(setSyncStatus);
+    return unsub;
+  }, []);
+
+  const syncEnabled = syncEngine.isEnabled();
+  const syncRepo = gh.getRepo();
+  const syncBranch = gh.getBranch();
+
+  const handleSyncNow = async () => {
+    try { await syncEngine.syncNow(); await syncEngine.pullAll(); } catch {}
+  };
+  const handleSyncDisconnect = () => {
+    if (!confirm("Turn off cloud sync? Your local data stays. Future changes won't sync until you reconnect.")) return;
+    syncEngine.setEnabled(false);
+  };
+  const handleSyncForget = () => {
+    if (!confirm('Forget the token and repo? You\'ll need to paste them again to reconnect. Local data stays.')) return;
+    syncEngine.setEnabled(false);
+    gh.clearPat();
+    gh.setRepo('');
+    setSyncStatus(syncEngine.getStatus());
+  };
+
+  // Show sync setup as a sub-mode of Settings. Conditional render in JSX
+  // below, after all hooks have been declared, to keep hook order stable.
+
   const resetDefaults = () => {
     if (!confirm('Reset time blocks to defaults? Your custom blocks will be lost.')) return;
     setTimeBlocks(DEFAULT_TIME_BLOCKS);
   };
-
-  // === File storage UI state ===
-  const [fsSupported] = useState(fs.isSupported());
-  const [fsStatus, setFsStatus] = useState({ connected: false, name: null, needsPermission: false, error: null });
 
   const refreshFsStatus = async () => {
     if (!fsSupported) {
@@ -72,6 +107,16 @@ export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDi
     URL.revokeObjectURL(url);
   };
 
+  if (showSyncSetup) {
+    return (
+      <SyncSetupView
+        localValues={localValues}
+        onComplete={() => setShowSyncSetup(false)}
+        onCancel={() => setShowSyncSetup(false)}
+      />
+    );
+  }
+
   return (
     <div className="space-y-10">
       <h1 className="font-display italic text-[28px] text-ink flex items-center gap-3">
@@ -92,6 +137,74 @@ export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDi
           setBlocks={setTimeBlocks}
           onReset={resetDefaults}
         />
+      </section>
+
+      {/* === Cloud sync === */}
+      <section>
+        <div className="flex items-center gap-2 mb-1">
+          {syncEnabled && syncStatus.state !== 'disabled' && syncStatus.state !== 'error'
+            ? <Cloud className="w-4 h-4 text-oxblood-500" />
+            : <CloudOff className="w-4 h-4 text-ink-500" />}
+          <h2 className="font-display italic text-[22px] text-ink">Cloud sync</h2>
+        </div>
+        <p className="text-[12px] text-ink-500 mb-4 italic">
+          Sync your data across devices via a private GitHub repo of your own. No backend, no third-party database — your data lives in JSON files in your repo. Every save is a commit you could revert.
+        </p>
+
+        {!syncEnabled ? (
+          <button
+            onClick={() => setShowSyncSetup(true)}
+            className="w-full px-3 py-2.5 bg-oxblood-500 hover:bg-oxblood-600 text-paper rounded-notebook font-display italic text-[14px] flex items-center justify-center gap-2"
+          >
+            <Cloud className="w-4 h-4" /> Set up cloud sync
+          </button>
+        ) : (
+          <div className="space-y-3">
+            <div className="pn-card p-3 flex items-center gap-3" style={{ borderColor: 'var(--pn-accent-soft)' }}>
+              <Cloud className="w-4 h-4 text-oxblood-500 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <div className="eyebrow">Synced to</div>
+                <div className="font-mono italic text-[13px] text-ink truncate">{syncRepo} <span className="text-ink-300">/ {syncBranch}</span></div>
+              </div>
+              <SyncStateChip status={syncStatus} />
+            </div>
+            <div className="font-mono text-[10px] text-ink-300 flex items-center gap-3 flex-wrap">
+              <span>last synced: {syncStatus.lastSyncedAt ? new Date(syncStatus.lastSyncedAt).toLocaleString() : 'never'}</span>
+              {syncStatus.dirtyKeys && syncStatus.dirtyKeys.size > 0 && (
+                <span className="text-oxblood-500">{syncStatus.dirtyKeys.size} pending</span>
+              )}
+              {syncStatus.rateLimit?.remaining != null && (
+                <span title={`Resets at ${syncStatus.rateLimit.resetAt ? new Date(syncStatus.rateLimit.resetAt).toLocaleTimeString() : ''}`}>
+                  api: {syncStatus.rateLimit.remaining} / {syncStatus.rateLimit.limit}
+                </span>
+              )}
+            </div>
+            {syncStatus.lastError && (
+              <div className="pn-card p-2.5 flex items-start gap-2" style={{ borderColor: 'var(--pn-accent-soft)' }}>
+                <AlertCircle className="w-3.5 h-3.5 text-oxblood-500 flex-shrink-0 mt-0.5" />
+                <div className="text-[12px] text-oxblood-500 flex-1">{syncStatus.lastError}</div>
+              </div>
+            )}
+            <div className="flex gap-2 flex-wrap">
+              <button onClick={handleSyncNow}
+                className="px-3 py-2 border border-paper-400 hover:border-ink text-ink rounded-notebook text-[13px] font-display italic transition flex items-center gap-1.5">
+                <RefreshCw className="w-3.5 h-3.5" /> Sync now
+              </button>
+              <button onClick={() => setShowSyncSetup(true)}
+                className="px-3 py-2 border border-paper-400 hover:border-ink text-ink rounded-notebook text-[13px] font-display italic transition">
+                Reconfigure
+              </button>
+              <button onClick={handleSyncDisconnect}
+                className="px-3 py-2 text-ink-300 hover:text-ink text-[13px] font-display italic transition">
+                Pause sync
+              </button>
+              <button onClick={handleSyncForget}
+                className="px-3 py-2 text-ink-300 hover:text-oxblood-500 text-[13px] font-display italic transition">
+                Forget token
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* === Storage === */}
@@ -191,3 +304,24 @@ export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDi
     </div>
   );
 }
+
+// Small status chip used by the Cloud sync section + Header indicator (later).
+// Maps the sync engine state machine to a single-glance color + label.
+function SyncStateChip({ status }) {
+  if (!status) return null;
+  const config = {
+    idle:         { bg: 'bg-oxblood-500', text: 'text-paper',     label: 'synced' },
+    pulling:      { bg: 'bg-oxblood-300', text: 'text-paper',     label: 'pulling…' },
+    pushing:      { bg: 'bg-oxblood-300', text: 'text-paper',     label: 'pushing…' },
+    offline:      { bg: 'bg-ink-200',     text: 'text-ink',       label: 'offline' },
+    'rate-limit': { bg: 'bg-paper-400',   text: 'text-ink',       label: 'rate-limited' },
+    error:        { bg: 'bg-paper-400',   text: 'text-oxblood-500', label: 'error' },
+    disabled:     { bg: 'bg-paper-400',   text: 'text-ink-300',   label: 'off' },
+  }[status.state] || { bg: 'bg-paper-400', text: 'text-ink', label: status.state };
+  return (
+    <span className={`px-2 py-0.5 rounded-notebook font-display italic text-[10px] flex-shrink-0 ${config.bg} ${config.text}`}>
+      {config.label}
+    </span>
+  );
+}
+

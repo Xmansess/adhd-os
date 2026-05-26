@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { uid, todayKey, blocksForDate } from './lib/helpers';
 import { safeGet, safeSet, getSavedAt, KEYS, DEFAULT_TIME_BLOCKS } from './lib/storage';
 import { computeCredits } from './lib/credits';
+import * as syncEngine from './lib/syncEngine';
 import * as fs from './lib/fileStorage';
 
 import Header from './components/Header';
@@ -155,6 +156,10 @@ export default function App() {
           clearTimeout(failsafe);
           loadedRef.current = true;
           setLoaded(true);
+          // Kick off cloud sync init after the localStorage load completes.
+          // If sync is enabled, it'll pull the latest from the repo and call
+          // back into our setters via the keyToSetter map below.
+          initCloudSync();
         }
       }
     })();
@@ -163,6 +168,44 @@ export default function App() {
       clearTimeout(failsafe);
     };
   }, []);
+
+  // Maps a storage key → React setter. The sync engine calls onKeyLoaded
+  // for each key it pulls; we route to the right slice of state.
+  const applyRemoteValue = (key, value) => {
+    if (value == null) return;
+    switch (key) {
+      case KEYS.tasks:          setTasks(value); break;
+      case KEYS.habits:         setHabits(value); break;
+      case KEYS.notes:          setNotes(value); break;
+      case KEYS.focus:          setFocus(value); break;
+      case KEYS.transactions:   setTransactions(value); break;
+      case KEYS.recurring:      setRecurring(value); break;
+      case KEYS.wishlist:       setWishlist(value); break;
+      case KEYS.categories:     setCategories(value); break;
+      case KEYS.moneySettings:  setMoneySettings(value); break;
+      case KEYS.projects:       setProjects(value); break;
+      case KEYS.books:          setBooks(value); break;
+      case KEYS.goals:          setGoals(value); break;
+      case KEYS.top3:           setTop3(value); break;
+      case KEYS.timeBlocks:     setTimeBlocks(value); break;
+      case KEYS.bookProgress:   setBookProgress(value); break;
+      case KEYS.goalProgress:   setGoalProgress(value); break;
+      case KEYS.playlists:      setPlaylists(value); break;
+      case KEYS.dayPlans:       setDayPlans(value); break;
+      case KEYS.trainerProfile: setTrainerProfile(value); break;
+      case KEYS.trainerState:   setTrainerState(value); break;
+      case KEYS.workouts:       setWorkouts(value); break;
+      case KEYS.trash:          setTrash(value); break;
+      default: break; // unknown / dropped keys
+    }
+  };
+
+  const initCloudSync = () => {
+    if (!syncEngine.isEnabled()) return;
+    syncEngine.init({ onKeyLoaded: applyRemoteValue }).catch((e) => {
+      console.warn('[App] cloud sync init failed:', e.message);
+    });
+  };
 
   // Persist on change
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.tasks, tasks); }, [tasks]);
@@ -949,7 +992,8 @@ export default function App() {
         <div className="hidden md:block absolute left-12 top-0 bottom-0 border-l border-oxblood-100 pointer-events-none" />
         <div className="max-w-3xl mx-auto px-14 pt-12 pb-16 relative">
           <Header now={now} credits={credits} timeBlocks={blocksToday}
-            habits={habits} tasks={tasks} transactions={transactions} workouts={workouts} />
+            habits={habits} tasks={tasks} transactions={transactions} workouts={workouts}
+            setTab={setTab} />
           <div className="mt-10">
             {tab === 'today' && (
               <TodayView
@@ -1032,6 +1076,18 @@ export default function App() {
                 timeBlocks={timeBlocks}
                 setTimeBlocks={setTimeBlocks}
                 onReloadFromDisk={reloadFromDisk}
+                localValues={new Map([
+                  [KEYS.tasks, tasks], [KEYS.habits, habits], [KEYS.notes, notes],
+                  [KEYS.focus, focus], [KEYS.transactions, transactions],
+                  [KEYS.recurring, recurring], [KEYS.wishlist, wishlist],
+                  [KEYS.categories, categories], [KEYS.moneySettings, moneySettings],
+                  [KEYS.projects, projects], [KEYS.books, books], [KEYS.goals, goals],
+                  [KEYS.top3, top3], [KEYS.timeBlocks, timeBlocks],
+                  [KEYS.bookProgress, bookProgress], [KEYS.goalProgress, goalProgress],
+                  [KEYS.playlists, playlists], [KEYS.dayPlans, dayPlans],
+                  [KEYS.trainerProfile, trainerProfile], [KEYS.trainerState, trainerState],
+                  [KEYS.workouts, workouts], [KEYS.trash, trash],
+                ])}
               />
             )}
             {tab === 'trash' && (

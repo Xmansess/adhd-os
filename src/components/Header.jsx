@@ -1,7 +1,8 @@
 import { formatTime, formatDate, getGreeting, parseHM } from '../lib/helpers';
 import CreditsBadge from './CreditsBadge';
+import SyncStatusDot from './SyncStatusDot';
 
-export default function Header({ now, credits, timeBlocks, habits, tasks, transactions, workouts }) {
+export default function Header({ now, credits, timeBlocks, habits, tasks, transactions, workouts, setTab }) {
   // Derive the day-progress span from the user's configured time blocks.
   // Falls back to 6am→10pm if no blocks are set.
   const sortedBlocks = [...(timeBlocks || [])].filter((b) => parseHM(b.start) !== null && parseHM(b.end) !== null);
@@ -34,7 +35,10 @@ export default function Header({ now, credits, timeBlocks, habits, tasks, transa
           </h1>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <div className="font-mono text-2xl text-ink-500 tabular-nums">{formatTime(now)}</div>
+          <div className="flex items-center gap-2">
+            <SyncStatusDot setTab={setTab} />
+            <div className="font-mono text-2xl text-ink-500 tabular-nums">{formatTime(now)}</div>
+          </div>
           {credits && (
             <CreditsBadge
               credits={credits}

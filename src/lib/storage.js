@@ -1,10 +1,15 @@
 // Storage layer.
 //
-// - localStorage is always the fast cache + fallback.
-// - If a folder is connected via fileStorage (File System Access API),
-//   writes are mirrored to a JSON file in that folder, and reads prefer disk.
-// - All call sites keep the same async signatures, so the persistence backend
-//   can swap (IndexedDB, backend API, etc.) later without view changes.
+// Three backends, in priority order on read:
+//   1. localStorage  — always the fast cache + offline-first fallback.
+//   2. GitHub repo   — when cloud sync is enabled (see syncEngine). Source of
+//                       truth across devices. Writes are debounced into commits.
+//   3. Local folder  — File System Access API for Chromium desktop users who
+//                       want real files on disk. Mutually exclusive with cloud
+//                       sync (UI enforces one or the other).
+//
+// safeGet/safeSet keep their async signatures so call sites (App.jsx etc.)
+// don't need to know which backend is active.
 
 export const KEYS = {
   tasks:         'adhd-os:tasks',
@@ -57,6 +62,14 @@ async function fs() {
   if (_fs) return _fs;
   _fs = await import('./fileStorage');
   return _fs;
+}
+
+// Lazy-import the sync engine for the same reason (it imports KEYS from here).
+let _sync = null;
+async function sync() {
+  if (_sync) return _sync;
+  _sync = await import('./syncEngine');
+  return _sync;
 }
 
 // Per-key meta-timestamp tracking. Stored as a single JSON blob in localStorage
@@ -120,11 +133,11 @@ export const safeGet = async (key) => {
 };
 
 export const safeSet = async (key, val) => {
-  // Always write to localStorage immediately (fast, synchronous on flush)
+  // Always write to localStorage immediately (fast, synchronous on flush).
+  // This is the canonical "data is saved" moment — everything else is mirror.
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(key, JSON.stringify(val));
-      // Track when we wrote this key so reconnect can detect stale disk files.
       const meta = readMeta();
       meta[key] = Date.now();
       writeMeta(meta);
@@ -132,7 +145,17 @@ export const safeSet = async (key, val) => {
   } catch (e) {
     console.error('[storage] localStorage write failed for', key, e);
   }
-  // Mirror to disk (best-effort, doesn't block UI)
+  // Mirror to GitHub if cloud sync is enabled. Debounced + non-blocking.
+  try {
+    const s = await sync();
+    if (s.isEnabled()) {
+      s.noteDirty(key, val);
+    }
+  } catch (e) {
+    console.error('[storage] sync engine write failed for', key, e);
+  }
+  // Mirror to disk if a folder is connected (legacy path; only meaningful
+  // when cloud sync is OFF — the UI enforces this).
   try {
     const f = await fs();
     if (f.isConnected()) {
