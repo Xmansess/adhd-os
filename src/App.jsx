@@ -4,6 +4,7 @@ import { uid, todayKey, blocksForDate } from './lib/helpers';
 import { safeGet, safeSet, getSavedAt, KEYS, DEFAULT_TIME_BLOCKS } from './lib/storage';
 import { computeCredits } from './lib/credits';
 import * as syncEngine from './lib/syncEngine';
+import MobileNav from './components/MobileNav';
 import * as fs from './lib/fileStorage';
 
 import Header from './components/Header';
@@ -987,10 +988,12 @@ export default function App() {
   return (
     <div className="min-h-screen text-ink">
       <Sidebar tab={tab} setTab={setTab} focusActive={focus.status !== 'idle'} />
-      <main className="ml-56 min-h-screen relative">
-        {/* Notebook margin rule running the full page */}
+      <MobileNav tab={tab} setTab={setTab} focusActive={focus.status !== 'idle'} />
+      <main className="md:ml-56 min-h-screen relative">
+        {/* Notebook margin rule — only on wide screens where there's room. */}
         <div className="hidden md:block absolute left-12 top-0 bottom-0 border-l border-oxblood-100 pointer-events-none" />
-        <div className="max-w-3xl mx-auto px-14 pt-12 pb-16 relative">
+        {/* pb-24 leaves room for the fixed mobile bottom nav. */}
+        <div className="max-w-3xl mx-auto px-4 pt-6 pb-24 md:px-14 md:pt-12 md:pb-16 relative">
           <Header now={now} credits={credits} timeBlocks={blocksToday}
             habits={habits} tasks={tasks} transactions={transactions} workouts={workouts}
             setTab={setTab} />

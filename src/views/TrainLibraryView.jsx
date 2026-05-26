@@ -85,7 +85,7 @@ export default function TrainLibraryView({ onBack }) {
               {(expanded || search) && (
                 <div className="space-y-3">
                   {list.map((ex) => (
-                    <div key={ex.id} className="py-2 border-b border-paper-300/60 grid grid-cols-[140px_1fr] gap-4 items-start">
+                    <div key={ex.id} className="py-2 border-b border-paper-300/60 grid grid-cols-[100px_1fr] sm:grid-cols-[140px_1fr] gap-3 sm:gap-4 items-start">
                       <div className="pn-card p-2" style={{ background: 'rgba(255,255,255,0.5)' }}>
                         <ExerciseAnimation
                           animation={getAnimationForExercise(ex)}

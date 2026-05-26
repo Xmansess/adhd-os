@@ -203,10 +203,10 @@ export default function TrainSessionView({ draft, profile, onComplete, onCancel 
     const isHold = draftEx.measure === 'hold_seconds';
     return (
       <div className="space-y-5 max-w-xl">
-        <header className="grid grid-cols-[1fr_140px] gap-4 items-start">
+        <header className="grid grid-cols-[1fr_100px] sm:grid-cols-[1fr_140px] gap-3 sm:gap-4 items-start">
           <div className="min-w-0">
             <div className="eyebrow">{patternLabel(ex.pattern)} · {ex.level}</div>
-            <h1 className="font-display italic text-[24px] text-ink leading-tight">{ex.name}</h1>
+            <h1 className="font-display italic text-[20px] sm:text-[24px] text-ink leading-tight">{ex.name}</h1>
             <div className="text-[12px] italic text-ink-500 mt-1">{draftEx.formCue}</div>
             <div className="font-mono text-[11px] text-ink-300 tabular-nums mt-2">{exIndex + 1} / {log.length}</div>
           </div>
@@ -282,7 +282,7 @@ export default function TrainSessionView({ draft, profile, onComplete, onCancel 
           </div>
 
           {/* Rest timer */}
-          <div className="pt-3 border-t border-paper-300/60 flex items-center gap-3">
+          <div className="pt-3 border-t border-paper-300/60 flex items-center gap-3 flex-wrap">
             <Clock className="w-4 h-4 text-ink-300" />
             <div className="font-mono text-[20px] text-ink tabular-nums">{fmtClock(restSeconds)}</div>
             {!restRunning ? (
@@ -300,7 +300,7 @@ export default function TrainSessionView({ draft, profile, onComplete, onCancel 
                 <Pause className="w-3 h-3" /> stop
               </button>
             )}
-            <div className="flex gap-1 ml-2">
+            <div className="flex gap-1 sm:ml-2">
               {[60, 90, 120, 180].map((s) => (
                 <button
                   key={s}

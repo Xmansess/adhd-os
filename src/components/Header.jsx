@@ -26,18 +26,18 @@ export default function Header({ now, credits, timeBlocks, habits, tasks, transa
 
   return (
     <header className="relative">
-      <div className="flex items-baseline justify-between gap-4">
-        <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <div className="eyebrow">{getGreeting()}</div>
-          <h1 className="font-display text-[44px] font-medium leading-none tracking-tight text-ink mt-1.5">
+          <h1 className="font-display text-[28px] md:text-[44px] font-medium leading-tight md:leading-none tracking-tight text-ink mt-1.5">
             {formatDate(now).split(', ')[0]},{' '}
             <span className="italic font-normal">{formatDate(now).split(', ')[1]}</span>
           </h1>
         </div>
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex flex-col items-end gap-1.5 md:gap-2 flex-shrink-0">
           <div className="flex items-center gap-2">
             <SyncStatusDot setTab={setTab} />
-            <div className="font-mono text-2xl text-ink-500 tabular-nums">{formatTime(now)}</div>
+            <div className="font-mono text-[15px] md:text-2xl text-ink-500 tabular-nums">{formatTime(now)}</div>
           </div>
           {credits && (
             <CreditsBadge
@@ -51,8 +51,10 @@ export default function Header({ now, credits, timeBlocks, habits, tasks, transa
         </div>
       </div>
 
-      {/* Day-progress bar driven by time blocks */}
-      <div className="mt-6">
+      {/* Day-progress bar driven by time blocks. Hidden on small screens —
+          it eats vertical real estate on phones and the same info is visible
+          inside The day, in entries below. */}
+      <div className="hidden md:block mt-6">
         <div className="relative h-px bg-paper-400">
           <div
             className="absolute top-0 left-0 h-px bg-oxblood-500"

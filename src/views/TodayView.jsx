@@ -41,7 +41,12 @@ export default function TodayView(props) {
   } = props;
 
   const [showDayPlanEditor, setShowDayPlanEditor] = useState(false);
-  const [editorMode, setEditorMode] = useState('calendar'); // 'list' | 'calendar'
+  // Touch devices can't use DayCalendar's drag-to-resize (mousedown/mousemove
+  // don't fire). Default to list mode on small viewports so the editor works.
+  const isTouch = typeof window !== 'undefined' && (
+    window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 768
+  );
+  const [editorMode, setEditorMode] = useState(isTouch ? 'list' : 'calendar'); // 'list' | 'calendar'
   // Local working copy while editing — only commits to dayPlans / timeBlocks
   // when the user presses "Save for today" or "Save as default".
   const [draftBlocks, setDraftBlocks] = useState(null);
@@ -317,8 +322,9 @@ export default function TodayView(props) {
                   Customize blocks for {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}. Save just for today, or update your default template.
                 </div>
               </div>
-              {/* List/Calendar toggle */}
-              <div className="inline-flex border border-paper-400 rounded-notebook overflow-hidden">
+              {/* List/Calendar toggle — calendar mode hidden on touch devices
+                  since drag-to-resize requires mouse events. */}
+              <div className="hidden md:inline-flex border border-paper-400 rounded-notebook overflow-hidden">
                 <button
                   onClick={() => setEditorMode('calendar')}
                   className={`px-3 py-1 text-[11px] font-display italic transition ${editorMode === 'calendar' ? 'bg-oxblood-500 text-paper' : 'bg-transparent text-ink-500 hover:text-ink'}`}

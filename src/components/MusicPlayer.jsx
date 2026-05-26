@@ -117,7 +117,7 @@ export default function MusicPlayer({ playlists, addPlaylist, deletePlaylist, ad
         <button
           onClick={() => setOpen(true)}
           title="Open music"
-          className="fixed bottom-4 right-4 w-10 h-10 rounded-full pn-card flex items-center justify-center text-ink hover:text-oxblood-500 transition shadow-sm z-30"
+          className="fixed bottom-20 md:bottom-4 right-4 w-10 h-10 rounded-full pn-card flex items-center justify-center text-ink hover:text-oxblood-500 transition shadow-sm z-30"
         >
           <Music className="w-4 h-4" />
         </button>
@@ -135,8 +135,9 @@ export default function MusicPlayer({ playlists, addPlaylist, deletePlaylist, ad
         onError={() => setError('Track failed to load')}
       />
 
-      {/* Mini bar — always visible bottom-right when there's a current track or panel is open */}
-      <div className="fixed bottom-4 right-4 w-[340px] max-h-[80vh] pn-card shadow-sm z-30 flex flex-col overflow-hidden" style={{ background: 'rgba(255, 250, 240, 0.97)', backdropFilter: 'blur(8px)' }}>
+      {/* Mini bar — always visible bottom-right when there's a current track or panel is open.
+          On mobile, sits above the bottom nav and stretches to a comfortable width. */}
+      <div className="fixed bottom-20 md:bottom-4 right-4 left-4 md:left-auto md:w-[340px] max-h-[70vh] md:max-h-[80vh] pn-card shadow-sm z-30 flex flex-col overflow-hidden" style={{ background: 'rgba(255, 250, 240, 0.97)', backdropFilter: 'blur(8px)' }}>
         {/* Now-playing strip (always visible if current) */}
         {current && (
           <div className="p-3 flex items-center gap-2.5 border-b border-paper-300/60">

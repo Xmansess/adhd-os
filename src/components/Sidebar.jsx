@@ -19,7 +19,7 @@ const TABS = [
 export default function Sidebar({ tab, setTab, focusActive }) {
   return (
     <aside
-      className="fixed left-0 top-0 bottom-0 w-56 z-20 flex flex-col"
+      className="hidden md:flex fixed left-0 top-0 bottom-0 w-56 z-20 flex-col"
       style={{
         background: 'linear-gradient(180deg, #f6efe1 0%, #efe4cb 100%)',
         borderRight: '1px solid var(--tw-paper-400, #d5c8aa)',
