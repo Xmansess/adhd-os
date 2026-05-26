@@ -15,6 +15,15 @@ function patternLabel(id) {
   return p ? p.label : id;
 }
 
+// Friendly label for a routine-day code. The onboarding test session uses the
+// 'onb-test' day id which doesn't read well as "Day onb-test"; show it as the
+// actual session label instead.
+export function formatRoutineDay(day) {
+  if (!day) return 'Session';
+  if (day === 'onb-test') return 'Onboarding test';
+  return `Day ${day}`;
+}
+
 function fmtDate(ms) {
   if (!ms) return '';
   return new Date(ms).toLocaleString(undefined, {
@@ -59,7 +68,7 @@ export default function TrainHistoryView({ workouts, onDelete }) {
               <Dumbbell className="w-4 h-4 text-oxblood-400 flex-shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
                 <div className="font-display italic text-[15px] text-ink">
-                  {w.routineDay ? `Day ${w.routineDay}` : 'Session'}{w.dayLabel ? ` · ${w.dayLabel}` : ''}
+                  {formatRoutineDay(w.routineDay)}{w.dayLabel && w.dayLabel !== formatRoutineDay(w.routineDay) ? ` · ${w.dayLabel}` : ''}
                 </div>
                 <div className="font-mono text-[10px] text-ink-300 tabular-nums flex items-center gap-3 mt-0.5 flex-wrap">
                   <span className="flex items-center gap-1"><Calendar className="w-2.5 h-2.5" /> {fmtDate(w.completedAt || w.createdAt)}</span>

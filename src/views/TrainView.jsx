@@ -10,7 +10,7 @@ import ExerciseAnimation from './../components/ExerciseAnimation';
 import TrainProfileView from './TrainProfileView';
 import TrainOnboarding from './TrainOnboarding';
 import TrainSessionView from './TrainSessionView';
-import TrainHistoryView from './TrainHistoryView';
+import TrainHistoryView, { formatRoutineDay } from './TrainHistoryView';
 import TrainLibraryView from './TrainLibraryView';
 
 function patternLabel(id) {
@@ -113,7 +113,7 @@ function RecentSessions({ workouts, onOpenHistory }) {
             <div key={w.id} className="flex items-baseline gap-3 py-1.5 border-b border-paper-300/60 last:border-b-0 text-[12px]">
               <Dumbbell className="w-3 h-3 text-ink-300" />
               <span className="text-ink flex-1">
-                Day {w.routineDay}
+                {formatRoutineDay(w.routineDay)}
               </span>
               <span className="font-mono text-[10px] tabular-nums text-ink-300">
                 {new Date(w.completedAt || w.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
