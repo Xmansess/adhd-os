@@ -16,6 +16,7 @@ import ProjectsView from './views/ProjectsView';
 import NotesView from './views/NotesView';
 import MoneyView from './views/MoneyView';
 import BooksView from './views/BooksView';
+import TrainView from './views/TrainView';
 import EducationView from './views/EducationView';
 import SettingsView from './views/SettingsView';
 import TrashView from './views/TrashView';
@@ -45,6 +46,10 @@ export default function App() {
   // Per-day overrides for time blocks: { [yyyy-mm-dd]: { blocks: [...] } }.
   // Falls back to the `timeBlocks` template when a date has no entry.
   const [dayPlans, setDayPlans] = useState({});
+  // Calisthenics trainer ("Train" tab) state.
+  const [trainerProfile, setTrainerProfile] = useState(null);
+  const [trainerState, setTrainerState] = useState({});
+  const [workouts, setWorkouts] = useState([]);
   const [trash, setTrash] = useState([]);
 
   // === UI-only state ===
@@ -81,13 +86,15 @@ export default function App() {
         // If granted, safeGet() will prefer disk; if not (or unsupported), it falls back to localStorage.
         await fs.tryRestore().catch(() => {});
 
-        const [t, h, n, f, tx, rc, wl, cat, ms, pr, bk, gl, t3, tb, bp, gp, pl, dp, tr] = await Promise.all([
+        const [t, h, n, f, tx, rc, wl, cat, ms, pr, bk, gl, t3, tb, bp, gp, pl, dp, tProf, tSt, wo, tr] = await Promise.all([
           safeGet(KEYS.tasks), safeGet(KEYS.habits), safeGet(KEYS.notes), safeGet(KEYS.focus),
           safeGet(KEYS.transactions), safeGet(KEYS.recurring), safeGet(KEYS.wishlist),
           safeGet(KEYS.categories), safeGet(KEYS.moneySettings), safeGet(KEYS.projects),
           safeGet(KEYS.books), safeGet(KEYS.goals), safeGet(KEYS.top3), safeGet(KEYS.timeBlocks),
           safeGet(KEYS.bookProgress), safeGet(KEYS.goalProgress), safeGet(KEYS.playlists),
-          safeGet(KEYS.dayPlans), safeGet(KEYS.trash),
+          safeGet(KEYS.dayPlans),
+          safeGet(KEYS.trainerProfile), safeGet(KEYS.trainerState), safeGet(KEYS.workouts),
+          safeGet(KEYS.trash),
         ]);
         if (cancelled) return;
         if (t) {
@@ -114,6 +121,9 @@ export default function App() {
         if (gp) setGoalProgress(gp);
         if (pl) setPlaylists(pl);
         if (dp && typeof dp === 'object') setDayPlans(dp);
+        if (tProf) setTrainerProfile(tProf);
+        if (tSt && typeof tSt === 'object') setTrainerState(tSt);
+        if (wo && Array.isArray(wo)) setWorkouts(wo);
         if (tr) {
           // Auto-purge any trash entries older than 7 days on load.
           const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
@@ -173,6 +183,9 @@ export default function App() {
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.goalProgress, goalProgress); }, [goalProgress]);
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.playlists, playlists); }, [playlists]);
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.dayPlans, dayPlans); }, [dayPlans]);
+  useEffect(() => { if (loadedRef.current && trainerProfile) safeSet(KEYS.trainerProfile, trainerProfile); }, [trainerProfile]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.trainerState, trainerState); }, [trainerState]);
+  useEffect(() => { if (loadedRef.current) safeSet(KEYS.workouts, workouts); }, [workouts]);
   useEffect(() => { if (loadedRef.current) safeSet(KEYS.trash, trash); }, [trash]);
 
   // Periodic trash cleanup — entries older than 7 days are purged. Runs on
@@ -512,6 +525,37 @@ export default function App() {
     setFocus((f) => ({ ...f, taskId: newTaskId || null, startedAt: Date.now() }));
   };
 
+  // === Calisthenics trainer ops ===
+  // Profile and per-pattern progression state evolve through the user's
+  // training. Sessions are append-only logs that route through the trash
+  // system on delete (same pattern as books/notes).
+  const updateTrainerProfile = (patch) => {
+    setTrainerProfile((prev) => ({ ...(prev || {}), ...patch }));
+  };
+  const updateTrainerState = (pattern, patch) => {
+    setTrainerState((prev) => ({
+      ...prev,
+      [pattern]: { ...(prev[pattern] || {}), ...patch },
+    }));
+  };
+  const replaceTrainerState = (next) => setTrainerState(next || {});
+  const addWorkout = (workout) => {
+    const w = { id: uid(), createdAt: Date.now(), status: 'in_progress', ...workout };
+    setWorkouts((prev) => [w, ...prev]);
+    return w.id;
+  };
+  const updateWorkout = (id, patch) => {
+    setWorkouts((prev) => prev.map((w) => (w.id === id ? { ...w, ...(typeof patch === 'function' ? patch(w) : patch) } : w)));
+  };
+  const completeWorkout = (id, extras = {}) => {
+    setWorkouts((prev) => prev.map((w) => (w.id === id ? { ...w, status: 'done', completedAt: Date.now(), ...extras } : w)));
+  };
+  const deleteWorkout = (id) => {
+    const w = workouts.find((x) => x.id === id);
+    if (w) moveToTrash('workout', w);
+    setWorkouts((prev) => prev.filter((x) => x.id !== id));
+  };
+
   // === Books ops ===
   const addBook = (patch) => {
     setBooks((prev) => [{ id: uid(), status: 'backlog', startedAt: null, finishedAt: null, ...patch }, ...prev]);
@@ -782,6 +826,9 @@ export default function App() {
       case 'playlist':
         setPlaylists((prev) => [...prev, entry.payload]);
         break;
+      case 'workout':
+        setWorkouts((prev) => [entry.payload, ...prev]);
+        break;
       default:
         console.warn('[trash] unknown kind on restore:', entry.kind);
         return;
@@ -874,7 +921,7 @@ export default function App() {
   const laterTasks = tasks.filter((t) => t.status === 'later');
   const doneToday = tasks.filter((t) => t.status === 'done' && t.completedAt && new Date(t.completedAt).toDateString() === new Date().toDateString());
 
-  const credits = computeCredits(habits, tasks, transactions);
+  const credits = computeCredits(habits, tasks, transactions, workouts);
   const tk = todayKey();
   const bookProgressToday = bookProgress[tk] || {};
   const subgoalDoneToday = goalProgress[tk] || {};
@@ -902,7 +949,7 @@ export default function App() {
         <div className="hidden md:block absolute left-12 top-0 bottom-0 border-l border-oxblood-100 pointer-events-none" />
         <div className="max-w-3xl mx-auto px-14 pt-12 pb-16 relative">
           <Header now={now} credits={credits} timeBlocks={blocksToday}
-            habits={habits} tasks={tasks} transactions={transactions} />
+            habits={habits} tasks={tasks} transactions={transactions} workouts={workouts} />
           <div className="mt-10">
             {tab === 'today' && (
               <TodayView
@@ -942,6 +989,19 @@ export default function App() {
                 toggleHabit={toggleHabit} toggleHabitSubStep={toggleHabitSubStep}
                 deleteHabit={deleteHabit} addHabitAsTask={addHabitAsTask}
                 timeBlocks={timeBlocks} tasks={tasks} />
+            )}
+            {tab === 'train' && (
+              <TrainView
+                profile={trainerProfile}
+                state={trainerState}
+                workouts={workouts}
+                updateTrainerProfile={updateTrainerProfile}
+                replaceTrainerState={replaceTrainerState}
+                addWorkout={addWorkout}
+                updateWorkout={updateWorkout}
+                completeWorkout={completeWorkout}
+                deleteWorkout={deleteWorkout}
+              />
             )}
             {tab === 'projects' && (
               <ProjectsView projects={projects} tasks={tasks} openProjectId={openProjectId} setOpenProjectId={setOpenProjectId}

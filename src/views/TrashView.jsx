@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   Trash2, RotateCcw, X, Inbox, FileText, BookOpen, GraduationCap, Repeat,
-  Folder, Wallet, ShoppingBag, Bell, Tag, Music, AlertCircle,
+  Folder, Wallet, ShoppingBag, Bell, Tag, Music, Dumbbell, AlertCircle,
 } from 'lucide-react';
 
 const KIND_LABEL = {
@@ -17,6 +17,7 @@ const KIND_LABEL = {
   wishlist:    'Wishlist item',
   category:    'Budget category',
   playlist:    'Playlist',
+  workout:     'Workout session',
 };
 
 const KIND_ICON = {
@@ -32,6 +33,7 @@ const KIND_ICON = {
   wishlist:    ShoppingBag,
   category:    Tag,
   playlist:    Music,
+  workout:     Dumbbell,
 };
 
 // Human-readable preview of a trash entry's payload.
@@ -50,6 +52,7 @@ function previewOf(entry) {
     case 'wishlist':    return `${p.name || '—'} · ${p.amount ?? ''}`;
     case 'category':    return `${p.emoji || ''} ${p.name || '—'}`;
     case 'playlist':    return `${p.name || '—'} (${p.tracks?.length || 0} tracks)`;
+    case 'workout':     return `${p.routineKey || '—'} · ${p.routineDay ? 'Day ' + p.routineDay : ''}${p.completedAt ? ' · done' : ''}`;
     default:            return '—';
   }
 }

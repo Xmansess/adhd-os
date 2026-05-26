@@ -25,6 +25,16 @@ export const KEYS = {
   goalProgress:  'adhd-os:goal-progress',  // { [yyyy-mm-dd]: { [subgoalId]: true } }
   playlists:     'adhd-os:playlists',
   dayPlans:      'adhd-os:day-plans',     // per-day block overrides: { [yyyy-mm-dd]: { blocks: [...] } }
+  // Calisthenics trainer ("Train" tab):
+  //   trainerProfile — { level, daysPerWeek, location, equipment, sessionLengthMinutes, goals, limits, routineKey, onboardingState, onboardingStartedAt }
+  //   trainerState   — per-pattern progression: { [pattern]: { level, sinceSessions, lastProgressedAt } }
+  //   workouts       — session log array (full set-by-set history)
+  trainerProfile: 'adhd-os:trainer-profile',
+  trainerState:  'adhd-os:trainer-state',
+  workouts:      'adhd-os:workouts',
+  // User-curated demo videos per exercise:
+  //   { [exerciseId]: { provider: 'youtube', videoId: string, addedAt: ms } }
+  trainerDemos:  'adhd-os:trainer-demos',
   trash:         'adhd-os:trash',
   // Trash entries: { id, kind, payload, context?, deletedAt }
   // Where kind ∈ task | note | book | habit | project | goal | subgoal |

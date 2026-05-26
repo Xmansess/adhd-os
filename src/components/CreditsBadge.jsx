@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckSquare, Repeat, Banknote, Wallet, Coins, Info, X, Sparkles } from 'lucide-react';
+import { CheckSquare, Repeat, Banknote, Wallet, Coins, Info, X, Sparkles, Dumbbell } from 'lucide-react';
 import { breakdownToday, CREDIT_SOURCES } from '../lib/credits';
 
 const SOURCE_ICON = {
-  tasks:   CheckSquare,
-  habits:  Repeat,
-  sideGig: Coins,
-  income:  Banknote,
-  expense: Wallet,
+  tasks:    CheckSquare,
+  workouts: Dumbbell,
+  habits:   Repeat,
+  sideGig:  Coins,
+  income:   Banknote,
+  expense:  Wallet,
 };
 
 // Pocket Notebook credits badge.
@@ -22,7 +23,7 @@ const SOURCE_ICON = {
 // Inputs:
 //   credits     — { total, today, breakdown } from computeCredits()
 //   habits, tasks, transactions — passed through for the per-source breakdown
-export default function CreditsBadge({ credits, habits, tasks, transactions }) {
+export default function CreditsBadge({ credits, habits, tasks, transactions, workouts }) {
   const [open, setOpen] = useState(false);
   const [pulse, setPulse] = useState(null); // { amount, ts } or null
   const prevTotalRef = useRef(credits.total);
@@ -51,7 +52,7 @@ export default function CreditsBadge({ credits, habits, tasks, transactions }) {
     return () => window.removeEventListener('mousedown', onDown);
   }, [open]);
 
-  const rows = breakdownToday(habits || [], tasks || [], transactions || []);
+  const rows = breakdownToday(habits || [], tasks || [], transactions || [], workouts || []);
 
   return (
     <div className="relative" ref={popRef}>

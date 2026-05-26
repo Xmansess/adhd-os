@@ -87,3 +87,164 @@
 .credits-toast {
   animation: credits-toast-float 1400ms ease-out forwards;
 }
+
+/* === Exercise animations === */
+/* Stick-figure SVGs loop a short motion to demonstrate the exercise. All
+   animations are CSS keyframes acting on named SVG element classes. The wrapper
+   sizes the figure; the SVG fills the wrapper while preserving aspect ratio. */
+
+.exanim-wrap {
+  display: block;
+  width: 100%;
+}
+.exanim {
+  width: 100%;
+  height: auto;
+  display: block;
+  color: var(--pn-accent);
+}
+
+/* Push-up: body group bobs down, arms stretch with it (handled implicitly). */
+@keyframes exa-pushup-body {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(12px); }
+}
+.exa-pushup       { animation: exa-pushup-body 1.6s ease-in-out infinite; }
+.exa-pushup-arm   { animation: exa-pushup-arm 1.6s ease-in-out infinite; }
+@keyframes exa-pushup-arm {
+  /* Anchor shoulder end (y1) — caller's static line draws from shoulder to ground;
+     we animate the shoulder Y by translating the whole arm with its origin at the
+     hand. */
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(12px); }
+}
+.exa-pushup-arm-back { animation-delay: 0.05s; }
+
+/* Pull-up */
+@keyframes exa-pullup-body {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-22px); }
+}
+.exa-pullup-body { animation: exa-pullup-body 1.8s ease-in-out infinite; }
+@keyframes exa-pullup-arm {
+  /* Arms shrink as body rises. We animate transform: scaleY anchored at the top
+     (the bar). */
+  0%, 100% { transform: scaleY(1); transform-origin: center top; }
+  50%      { transform: scaleY(0.34); transform-origin: center top; }
+}
+.exa-pullup-arm-l { animation: exa-pullup-arm 1.8s ease-in-out infinite; transform-origin: 92px 22px; transform-box: fill-box; }
+.exa-pullup-arm-r { animation: exa-pullup-arm 1.8s ease-in-out infinite; transform-origin: 108px 22px; transform-box: fill-box; }
+
+/* Hang: very subtle sway */
+@keyframes exa-hang-sway {
+  0%, 100% { transform: rotate(-1deg); }
+  50%      { transform: rotate(1deg); }
+}
+.exa-hang { animation: exa-hang-sway 4s ease-in-out infinite; transform-origin: 100px 22px; transform-box: fill-box; }
+
+/* Squat: torso lowers; thighs and shins fold. Whole figure translates a bit
+   to convey the descent without complex multi-element keyframes. */
+@keyframes exa-squat-down {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(10px); }
+}
+.exa-squat { animation: exa-squat-down 1.8s ease-in-out infinite; }
+
+/* Dip: body lowers between bars */
+@keyframes exa-dip-body {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(18px); }
+}
+.exa-dip-body { animation: exa-dip-body 1.8s ease-in-out infinite; }
+@keyframes exa-dip-arm {
+  /* Arms bend by scaling along the body axis */
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(0.55); }
+}
+.exa-dip-arm-l { animation: exa-dip-arm 1.8s ease-in-out infinite; transform-origin: 65px 70px; transform-box: fill-box; }
+.exa-dip-arm-r { animation: exa-dip-arm 1.8s ease-in-out infinite; transform-origin: 135px 70px; transform-box: fill-box; }
+
+/* Pike push-up / HSPU: body bobs, hands fixed on floor */
+@keyframes exa-pike-down {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(12px); }
+}
+.exa-pike { animation: exa-pike-down 1.8s ease-in-out infinite; }
+@keyframes exa-pike-arm {
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(0.78); }
+}
+.exa-pike-arm { animation: exa-pike-arm 1.8s ease-in-out infinite; transform-origin: 150px 130px; transform-box: fill-box; }
+
+/* Handstand: tiny wobble */
+@keyframes exa-handstand-wob {
+  0%, 100% { transform: translateX(-1px) rotate(-0.6deg); }
+  50%      { transform: translateX(1px)  rotate(0.6deg); }
+}
+.exa-handstand { animation: exa-handstand-wob 3s ease-in-out infinite; transform-origin: 100px 130px; transform-box: fill-box; }
+
+/* Row: body group pulls upward toward bar */
+@keyframes exa-row-body {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-12px); }
+}
+.exa-row-body { animation: exa-row-body 1.8s ease-in-out infinite; }
+
+/* Bridge: hips lift and lower */
+@keyframes exa-bridge-up {
+  0%, 100% { transform: translateY(8px); }
+  50%      { transform: translateY(-6px); }
+}
+.exa-bridge { animation: exa-bridge-up 2s ease-in-out infinite; }
+
+/* Nordic: torso hinges forward from the knees */
+@keyframes exa-nordic-hinge {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(45deg); }
+}
+.exa-nordic { animation: exa-nordic-hinge 2.4s ease-in-out infinite; transform-origin: 105px 125px; transform-box: fill-box; }
+
+/* Plank: very subtle breath */
+@keyframes exa-plank-breath {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-1.5px); }
+}
+.exa-plank { animation: exa-plank-breath 3s ease-in-out infinite; }
+
+/* Hollow body: gentle rock */
+@keyframes exa-hollow-rock {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50%      { transform: rotate(1.5deg); }
+}
+.exa-hollow { animation: exa-hollow-rock 3s ease-in-out infinite; transform-origin: 100px 65px; transform-box: fill-box; }
+
+/* Hanging leg raise: knees come up */
+@keyframes exa-legraise-up {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(-65deg); }
+}
+.exa-legraise { animation: exa-legraise-up 2s ease-in-out infinite; transform-origin: 100px 100px; transform-box: fill-box; }
+
+/* Front lever: hold + slight sway */
+@keyframes exa-lever-sway {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-2px); }
+}
+.exa-lever { animation: exa-lever-sway 3s ease-in-out infinite; }
+
+/* Dead bug — alternating opposite limbs extend */
+@keyframes exa-deadbug-a { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes exa-deadbug-b { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+.exa-deadbug-a { animation: exa-deadbug-a 2.2s ease-in-out infinite; }
+.exa-deadbug-b { animation: exa-deadbug-b 2.2s ease-in-out infinite; }
+
+/* Honor reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .exa-pushup, .exa-pushup-arm, .exa-pullup-body, .exa-pullup-arm-l, .exa-pullup-arm-r,
+  .exa-hang, .exa-squat, .exa-dip-body, .exa-dip-arm-l, .exa-dip-arm-r,
+  .exa-pike, .exa-pike-arm, .exa-handstand, .exa-row-body, .exa-bridge,
+  .exa-nordic, .exa-plank, .exa-hollow, .exa-legraise, .exa-lever,
+  .exa-deadbug-a, .exa-deadbug-b {
+    animation: none !important;
+  }
+}
