@@ -286,7 +286,7 @@ export default function TrainView({
         <div className="pn-card p-3 flex items-start gap-2" style={{ borderColor: 'var(--pn-accent-soft)' }}>
           <Sparkles className="w-3.5 h-3.5 text-oxblood-500 flex-shrink-0 mt-0.5" />
           <div className="text-[12px] text-ink-500 flex-1">
-            <span className="font-display italic text-ink">Onboarding · {profile.onboardingState === 'week1' ? 'week 1' : 'week 2'}.</span>
+            <span className="font-display italic text-ink">Onboarding · {profile.onboardingState === 'week2' ? 'week 2' : 'week 1'}.</span>
             {' '}A few short test sessions will set your starting levels.
           </div>
         </div>
