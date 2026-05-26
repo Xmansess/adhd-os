@@ -223,7 +223,7 @@ export default function TrainSessionView({ draft, profile, onComplete, onCancel 
         <div className="pn-card p-4 space-y-3">
           <div className="flex items-baseline justify-between">
             <div className="font-display italic text-[16px] text-ink">
-              Target: {target.sets} × {isHold ? `${target.seconds}s` : (target.reps ?? 'max')} {target.rir != null && `· RIR ${target.rir}`}
+              Target: {target.sets} × {isHold ? (target.seconds != null ? `${target.seconds}s` : 'max') : (target.reps ?? 'max')} {target.rir != null && `· RIR ${target.rir}`}
             </div>
             {draftEx.note && (
               <div className="text-[11px] italic text-ink-300">{draftEx.note}</div>
