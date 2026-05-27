@@ -2,22 +2,17 @@
 
 Deferred work, with enough context to pick up cold.
 
-## P2 — Collapse nav (11 tabs → 4) + merge Projects & Education into "Big Things"
-- **What:** Unify the two goal-shaped stores (`projects` = name + tasks, `goals` =
-  title + subgoals; both in `src/App.jsx`) into a single "Big Things" concept, and
-  group the 11 sidebar tabs into 4 (Now / Plan / Libraries / Settings).
-- **Why:** Identical data shapes shown as two tabs is the biggest "where does this go?"
-  fork for ADHD users. It is the highest-value consolidation in the product.
-- **Pros:** Removes the core ambiguity; makes the "libraries" model in the timeline
-  rebuild (P1) actually clean.
-- **Cons / risk:** Needs a data migration (merge two stores, preserve Top-3 pins,
-  per-project calibration, drag state) and a broad UI rework. Medium effort, but
-  touches many views.
-- **Context:** Surfaced by /plan-ceo-review 2026-05-27. Deferred by user during the
-  opt-in ceremony. The adversarial reviewer flagged that P1 (timeline) still pulls from
-  both `projects` and `goals` until this lands, so resolve the *data unification* part
-  before or alongside P1 Phase 2, even if the nav collapse waits.
-- **Effort:** L (human) → M (CC). **Priority:** P2. **Depends on:** nothing; unblocks clean P1.
+## P2 — DONE (nav grouping + Plan merge, non-destructive)
+- **Shipped 2026-05-27:** Sidebar grouped into 4 clusters (Today / Plan / Library +
+  Trash, Settings); Projects + Education unified under one "Plan" tab with a
+  Goals/Projects toggle; MobileNav updated. Everything stays one click away (grouped,
+  not buried) since out-of-sight = out-of-mind for ADHD.
+- **Deliberately NOT done — deeper data-store merge (optional):** `projects` (name +
+  tasks) and `goals` (title + subgoals) are still separate stores; the Plan tab unifies
+  them at the *presentation* layer only. A true single-store merge would need a data
+  migration (Top-3 pins, per-project calibration, drag state) for little extra user
+  value now that they share one surface. Revisit only if the two shapes must behave
+  identically.
 
 ## Write a formal DESIGN.md (design debt)
 - **What:** Codify the Pocket Notebook design system into a DESIGN.md (palette, type
