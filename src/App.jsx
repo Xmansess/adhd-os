@@ -26,6 +26,9 @@ import TrashView from './views/TrashView';
 export default function App() {
   // === Navigation ===
   const [tab, setTab] = useState('today');
+  // P2: Projects + Education are unified under one "Plan" surface. This sub-toggle
+  // chooses which half is shown. Non-destructive — both stores stay separate.
+  const [planSub, setPlanSub] = useState('goals');
 
   // === Persisted state ===
   const [tasks, setTasks] = useState([]);
@@ -1087,11 +1090,33 @@ export default function App() {
                 startReading={startReading} finishBook={finishBook} returnToBacklog={returnToBacklog}
                 setBookStatus={setBookStatus} />
             )}
-            {tab === 'education' && (
-              <EducationView goals={goals} addGoal={addGoal} updateGoal={updateGoal} deleteGoal={deleteGoal}
-                addSubgoal={addSubgoal} updateSubgoal={updateSubgoal} deleteSubgoal={deleteSubgoal}
-                toggleSubgoalToday={toggleSubgoalToday}
-                openGoalId={openGoalId} setOpenGoalId={setOpenGoalId} />
+            {tab === 'plan' && (
+              <div>
+                {/* One home for the long-arc stuff: goals (with sub-goal roadmaps)
+                    and projects (task groups). Toggle between the two halves. */}
+                <div className="flex items-center mb-6 border border-paper-400 rounded-notebook w-fit overflow-hidden">
+                  <button
+                    onClick={() => setPlanSub('goals')}
+                    className={`px-4 py-1.5 text-[13px] font-display italic transition ${planSub === 'goals' ? 'bg-oxblood-500 text-paper' : 'text-ink-500 hover:text-ink'}`}
+                  >Goals</button>
+                  <button
+                    onClick={() => setPlanSub('projects')}
+                    className={`px-4 py-1.5 text-[13px] font-display italic transition ${planSub === 'projects' ? 'bg-oxblood-500 text-paper' : 'text-ink-500 hover:text-ink'}`}
+                  >Projects</button>
+                </div>
+                {planSub === 'goals' ? (
+                  <EducationView goals={goals} addGoal={addGoal} updateGoal={updateGoal} deleteGoal={deleteGoal}
+                    addSubgoal={addSubgoal} updateSubgoal={updateSubgoal} deleteSubgoal={deleteSubgoal}
+                    toggleSubgoalToday={toggleSubgoalToday}
+                    openGoalId={openGoalId} setOpenGoalId={setOpenGoalId} />
+                ) : (
+                  <ProjectsView projects={projects} tasks={tasks} openProjectId={openProjectId} setOpenProjectId={setOpenProjectId}
+                    addProject={addProject} updateProject={updateProject} deleteProject={deleteProject}
+                    addTask={addTask} updateTask={updateTask} deleteTask={deleteTask}
+                    timeBlocks={timeBlocks}
+                    notes={notes} openNoteFromTask={openNoteFromTask} />
+                )}
+              </div>
             )}
             {tab === 'habits' && (
               <HabitsView habits={habits} addHabit={addHabit} updateHabit={updateHabit}
@@ -1111,13 +1136,6 @@ export default function App() {
                 completeWorkout={completeWorkout}
                 deleteWorkout={deleteWorkout}
               />
-            )}
-            {tab === 'projects' && (
-              <ProjectsView projects={projects} tasks={tasks} openProjectId={openProjectId} setOpenProjectId={setOpenProjectId}
-                addProject={addProject} updateProject={updateProject} deleteProject={deleteProject}
-                addTask={addTask} updateTask={updateTask} deleteTask={deleteTask}
-                timeBlocks={timeBlocks}
-                notes={notes} openNoteFromTask={openNoteFromTask} />
             )}
             {tab === 'money' && (
               <MoneyView
