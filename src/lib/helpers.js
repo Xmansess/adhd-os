@@ -7,6 +7,17 @@ export const dateKey = (d) =>
 
 export const todayKey = () => dateKey(new Date());
 
+// Whole-day gap between two dateKey strings (yyyy-mm-dd). Positive if `b` is after `a`.
+// Used by the return ritual to detect a multi-day absence. Pure and DST-stable because
+// it parses both ends to local midnight. Returns 0 if either input is missing.
+export const daysBetweenDateKeys = (a, b) => {
+  if (!a || !b) return 0;
+  const [ay, am, ad] = a.split('-').map(Number);
+  const [by, bm, bd] = b.split('-').map(Number);
+  if ([ay, am, ad, by, bm, bd].some(Number.isNaN)) return 0;
+  return Math.round((new Date(by, bm - 1, bd) - new Date(ay, am - 1, ad)) / 86400000);
+};
+
 export const getLastNDays = (n) => {
   const out = [];
   const today = new Date();
@@ -45,6 +56,14 @@ export const getLastNCount = (completions, n) => {
   }
   return c;
 };
+
+// Forgiving consistency signal — replaces fragile streaks. Counts how many of
+// the last `window` days were completed. A single miss dents it; it never zeroes
+// and never implies "failed". { done, window } so the UI can render "N of last M days".
+export const forgivingSignal = (completions, window = 14) => ({
+  done: getLastNCount(completions || {}, window),
+  window,
+});
 
 // Habits can be scheduled to specific weekdays. Null/empty/missing daysOfWeek
 // means "every day". JS getDay(): 0=Sun ... 6=Sat.

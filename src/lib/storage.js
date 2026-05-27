@@ -100,6 +100,22 @@ export function getSavedAt(key) {
   return meta[key] || null;
 }
 
+// --- Device-local "last opened" tracker (return ritual) ----------------
+// Deliberately OUTSIDE the KEYS map so safeSet never mirrors it to GitHub/disk.
+// The return ritual must answer "when did THIS device last open" — syncing it
+// would let a phone-open reset the laptop's gap and mis-fire the welcome.
+const LAST_OPENED_KEY = 'adhd-os:device:lastOpenedAt';
+
+/** Returns the last-open dateKey string for this device, or null on first ever open. */
+export function getLastOpened() {
+  try { return window.localStorage?.getItem(LAST_OPENED_KEY) || null; } catch { return null; }
+}
+
+/** Record that this device opened on `dKey` (a yyyy-mm-dd string). */
+export function setLastOpened(dKey) {
+  try { window.localStorage?.setItem(LAST_OPENED_KEY, dKey); } catch {}
+}
+
 export const safeGet = async (key) => {
   // Prefer disk when a folder is connected
   try {

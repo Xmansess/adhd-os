@@ -38,6 +38,7 @@ export default function TodayView(props) {
     completeSubgoalForToday, uncompleteSubgoalForToday, subgoalDoneToday, now,
     notes, openNoteFromTask, moveItemToBlock,
     toggleHabit, toggleHabitSubStep,
+    showReturn, returnGap, onDismissReturn, onClearSlate, convertTaskToNote,
   } = props;
 
   const [showDayPlanEditor, setShowDayPlanEditor] = useState(false);
@@ -187,6 +188,36 @@ export default function TodayView(props) {
 
   return (
     <div className="space-y-10">
+      {/* Return ritual — warm, no-guilt welcome after a multi-day absence.
+          Inline + dismissible (never a modal), echoes the "stay kind to future-you" voice. */}
+      {showReturn && (
+        <section aria-label="Welcome back" className="pn-card px-4 py-3.5 flex items-start gap-3">
+          <Sparkles className="w-4 h-4 text-oxblood-400 mt-1 flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <div className="eyebrow mb-0.5">welcome back</div>
+            <div className="font-display italic text-[19px] text-ink leading-snug">
+              Today's a fresh page. Start with one thing?
+            </div>
+            <div className="flex items-center gap-4 mt-2.5">
+              <button
+                onClick={onDismissReturn}
+                className="font-body text-[13px] text-paper bg-oxblood-500 hover:bg-oxblood-600 px-3 py-1.5 rounded-notebook transition"
+              >
+                Let's go
+              </button>
+              <button
+                onClick={onClearSlate}
+                className="font-body italic text-[13px] text-ink-400 hover:text-oxblood-500 transition"
+              >
+                clear the slate
+              </button>
+            </div>
+          </div>
+          <button onClick={onDismissReturn} aria-label="Dismiss" className="p-1.5 text-ink-300 hover:text-ink transition flex-shrink-0">
+            <X className="w-4 h-4" />
+          </button>
+        </section>
+      )}
       {/* Quick capture — inviting blank line on the page */}
       <div className="relative">
         <div className="absolute left-1 top-2.5 text-oxblood-400 text-sm">✎</div>
@@ -401,6 +432,7 @@ export default function TodayView(props) {
                 uncompleteSubgoalForToday={uncompleteSubgoalForToday}
                 toggleHabit={toggleHabit}
                 toggleHabitSubStep={toggleHabitSubStep}
+                convertTaskToNote={convertTaskToNote}
                 notes={notes}
                 openNoteFromTask={openNoteFromTask}
                 allTasks={tasks}
@@ -433,6 +465,7 @@ export default function TodayView(props) {
                 uncompleteSubgoalForToday={uncompleteSubgoalForToday}
                 toggleHabit={toggleHabit}
                 toggleHabitSubStep={toggleHabitSubStep}
+                convertTaskToNote={convertTaskToNote}
                 notes={notes}
                 openNoteFromTask={openNoteFromTask}
                 allTasks={tasks}
@@ -653,6 +686,7 @@ function TimeBlockSection({
   toggleTop3, recordReadingDone, recordReadingUndo,
   completeSubgoalForToday, uncompleteSubgoalForToday,
   toggleHabit, toggleHabitSubStep,
+  convertTaskToNote,
   notes, openNoteFromTask, allTasks,
   dragItem, setDragItem, dragOverBlockId, setDragOverBlockId, onDropToBlock,
 }) {
@@ -746,6 +780,7 @@ function TimeBlockSection({
                 onDelete={() => item.kind === 'task' && deleteTask(item.task.id)}
                 onTogglePin={() => toggleTop3(item)}
                 toggleHabitSubStep={toggleHabitSubStep}
+                convertTaskToNote={convertTaskToNote}
                 notes={notes}
                 openNoteFromTask={openNoteFromTask}
                 allTasks={allTasks}
@@ -767,7 +802,7 @@ function itemRefId(item) {
   return null;
 }
 
-function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, onStartEdit, onSaveEdit, onCancelEdit, onComplete, onDelete, onTogglePin, toggleHabitSubStep, notes, openNoteFromTask, dragItem, setDragItem, allTasks }) {
+function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, onStartEdit, onSaveEdit, onCancelEdit, onComplete, onDelete, onTogglePin, toggleHabitSubStep, convertTaskToNote, notes, openNoteFromTask, dragItem, setDragItem, allTasks }) {
   // Drag handlers — same shape for all kinds. We don't make the row draggable while editing
   // (it'd interfere with selecting text inside the editor inputs).
   // Habits aren't draggable: they have a Schedule field in HabitsView; dragging
@@ -811,6 +846,7 @@ function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, o
           onCancelEdit={onCancelEdit}
           onComplete={onComplete}
           onDelete={onDelete}
+          onConvertToNote={convertTaskToNote ? () => convertTaskToNote(item.task.id) : undefined}
         />
         {!editing && (
           <button
