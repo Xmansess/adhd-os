@@ -13,6 +13,7 @@
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { bodyLimit } from 'hono/body-limit';
 import { auth } from './auth.js';
 import { requireUser } from './middleware.js';
 import { dataRoutes } from './routes/data.js';
@@ -39,6 +40,16 @@ app.on(['POST', 'GET'], '/auth/*', (c) => auth.handler(c.req.raw));
 
 // Liveness check for Fly.io / Render / Kubernetes / cf health.
 app.get('/health', (c) => c.json({ ok: true, ts: Date.now() }));
+
+// Reject oversized payloads BEFORE parsing — protects against memory DoS.
+// 5 MB covers the per-key inline-attachment cap (4 MB) with a small buffer.
+app.use(
+  '/api/*',
+  bodyLimit({
+    maxSize: 5 * 1024 * 1024,
+    onError: (c) => c.json({ error: 'payload_too_large', max: 5 * 1024 * 1024 }, 413),
+  }),
+);
 
 // Everything under /api/* requires a valid session.
 app.use('/api/*', requireUser);

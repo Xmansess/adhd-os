@@ -4,6 +4,7 @@
 // Usage: app.use('/api/*', requireUser); then `c.get('user')` inside a route.
 
 import { auth } from './auth.js';
+import { pool } from './db.js';
 
 export async function requireUser(c, next) {
   try {
@@ -23,7 +24,6 @@ export async function requireUser(c, next) {
 /** Append-only audit log entry. Best-effort; never throws to the caller. */
 export async function audit(c, event, detail = null) {
   try {
-    const { pool } = await import('./db.js');
     const user = c.get('user');
     const ip = c.req.header('x-forwarded-for') || c.req.header('cf-connecting-ip') || null;
     const ua = c.req.header('user-agent') || null;

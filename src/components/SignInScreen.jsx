@@ -56,6 +56,10 @@ export default function SignInScreen({ onSignedIn }) {
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
+    // Persist the API URL on submit too (not only onBlur) — on mobile a tap on
+    // the button can fire before the input blurs, which would otherwise leave
+    // the URL unsaved and the first API call hit a bad origin.
+    if (apiUrl) setCloudApiUrl(apiUrl);
     setError(null);
     setNote(null);
     setBusy(true);

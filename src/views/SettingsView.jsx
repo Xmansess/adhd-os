@@ -499,8 +499,12 @@ function CloudAccountSection() {
         <input
           type="url"
           value={apiUrl}
-          onChange={(e) => setApiUrlState(e.target.value)}
-          onBlur={() => setCloudApiUrl(apiUrl)}
+          onChange={(e) => {
+            setApiUrlState(e.target.value);
+            // Save eagerly on every keystroke so mobile users don't lose it
+            // when blur never fires (tap → button before the field blurs).
+            setCloudApiUrl(e.target.value);
+          }}
           placeholder="https://api.adhd-os.example.com"
           className="w-full px-3 py-1.5 text-[13px] font-mono bg-transparent border border-paper-400 rounded-notebook outline-none focus:border-oxblood-500"
         />

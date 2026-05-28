@@ -11,13 +11,18 @@ if (!process.env.DATABASE_URL) {
   throw new Error('DATABASE_URL is not set. See backend/.env.example.');
 }
 
-// SSL is required by most managed Postgres (Neon, RDS). Local docker-compose
-// doesn't use SSL — fall back to no-SSL when the URL is localhost.
+// SSL is required by most managed Postgres (Neon, RDS, Supabase). Local
+// docker-compose doesn't use SSL — fall back to no-SSL when the URL is
+// localhost. For everything else we validate certs against the system CA
+// bundle (Neon, RDS, etc. all use valid certs). Opt-out for self-signed
+// hosts is PG_SSL_INSECURE=true — only ever set this if you trust your
+// network path, because it allows MITM.
 const isLocal = /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL);
+const insecure = process.env.PG_SSL_INSECURE === 'true';
 
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: isLocal ? false : { rejectUnauthorized: false },
+  ssl: isLocal ? false : (insecure ? { rejectUnauthorized: false } : true),
   max: 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000,
