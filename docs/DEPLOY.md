@@ -50,6 +50,45 @@ same security headers as `vercel.json`.
 Now anyone who opens `https://adhd-os.pages.dev` is bounced to a login page;
 only your email gets through. A new device/browser asks once per session.
 
+## B-bis. Passphrase gate (`AuthGate`)
+
+The app ships with a soft client-side gate (`src/components/AuthGate.jsx`). When
+the build sets `VITE_AUTH_HASH`, the app shows a passphrase screen before
+mounting. Once entered, a localStorage flag (`adhd-os:auth:unlocked`) keeps you
+in until you tap **Settings → Access → Lock this device**.
+
+**Honest limits:** the hash is in the deployed bundle. A motivated attacker can
+patch it out with DevTools. This stops random visitors, not nation states. The
+app's actual data lives in your private GitHub sync repo, so even a bundle
+bypass shows an empty app. Pair this with Cloudflare Access if you want real
+auth on top.
+
+### Set the passphrase (one-time)
+
+1. Pick a passphrase. Long words you'll remember beat short symbol-soup.
+2. Generate its SHA-256 hash. Open any browser DevTools console and paste:
+   ```js
+   (async () => {
+     const p = prompt('passphrase');
+     const buf = new TextEncoder().encode(p);
+     const h = await crypto.subtle.digest('SHA-256', buf);
+     copy(Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2,'0')).join(''));
+     console.log('hash copied to clipboard');
+   })();
+   ```
+   The 64-character hex hash is now on your clipboard.
+3. **Cloudflare Pages → your project → Settings → Environment variables →
+   Add variable**:
+   - Variable name: `VITE_AUTH_HASH`
+   - Value: paste the hash
+   - Environment: **Production** (and Preview if you want previews gated too)
+4. **Deployments → click ⋯ on the latest → Retry deployment** (or push any
+   commit) so the new bundle is built with the env var baked in.
+5. Open the URL on a fresh browser/incognito → you'll see the passphrase screen.
+
+To **change** the passphrase: regenerate the hash, update the env var, redeploy.
+To **disable** the gate entirely: delete the `VITE_AUTH_HASH` env var, redeploy.
+
 ## C. GitHub-backed data sync (already built into the app)
 
 The app's storage layer mirrors every change to JSON files in a private GitHub

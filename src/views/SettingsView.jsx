@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Settings as SettingsIcon, AlertCircle, HardDrive, Folder, FolderOpen, X, Check, Coins, Cloud, CloudOff, RefreshCw, ArrowDown, ArrowUp } from 'lucide-react';
+import { Settings as SettingsIcon, AlertCircle, HardDrive, Folder, FolderOpen, X, Check, Coins, Cloud, CloudOff, RefreshCw, ArrowDown, ArrowUp, Lock } from 'lucide-react';
+import { AUTH_ENABLED, lockNow } from '../components/AuthGate';
 import { DEFAULT_TIME_BLOCKS, KEYS } from '../lib/storage';
 import { CREDIT_SOURCES } from '../lib/credits';
 import TimeBlockEditor from '../components/TimeBlockEditor';
@@ -279,6 +280,29 @@ export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDi
           </button>
         </div>
       </section>
+
+      {/* === Access (passphrase gate) — only shown when the build is gated === */}
+      {AUTH_ENABLED && (
+        <section>
+          <h2 className="font-display italic text-[18px] text-ink mb-2 flex items-center gap-2">
+            <Lock className="w-4 h-4 text-oxblood-500" /> Access
+          </h2>
+          <p className="text-[12px] text-ink-500 italic mb-3">
+            This build is passphrase-gated. Lock signs out of this device — your data
+            stays put, you'll just need the passphrase to open the app again.
+          </p>
+          <button
+            onClick={() => {
+              if (confirm('Lock the app on this device? Your data stays — you just need to re-enter the passphrase.')) {
+                lockNow();
+              }
+            }}
+            className="px-3 py-1.5 text-[13px] font-display italic border border-oxblood-200 text-oxblood-500 hover:bg-oxblood-50 rounded-notebook transition flex items-center gap-1.5"
+          >
+            <Lock className="w-3 h-3" /> Lock this device
+          </button>
+        </section>
+      )}
 
       {/* === How credits work === */}
       <section>
