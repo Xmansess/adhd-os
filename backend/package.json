@@ -1,0 +1,23 @@
+{
+  "name": "adhd-os-backend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ADHD OS API — Hono + Postgres + BetterAuth. Portable; runs on Node/Bun/Fly/VPS.",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "db:init": "node scripts/db-init.js",
+    "db:reset": "node scripts/db-reset.js"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.7",
+    "better-auth": "^1.1.16",
+    "hono": "^4.6.14",
+    "pg": "^8.13.1",
+    "resend": "^4.0.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

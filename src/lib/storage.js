@@ -72,6 +72,15 @@ async function sync() {
   return _sync;
 }
 
+// Lazy-import the cloud sync engine (ADHD OS backend). Same shape as the
+// GitHub sync engine — mutually exclusive at the mode-resolver level.
+let _cloud = null;
+async function cloud() {
+  if (_cloud) return _cloud;
+  _cloud = await import('./cloudSync');
+  return _cloud;
+}
+
 // Per-key meta-timestamp tracking. Stored as a single JSON blob in localStorage
 // under META_KEY so we can detect "disk file is older than what we last wrote
 // in this browser" on reconnect, and warn before the user clobbers fresh edits.
@@ -161,7 +170,9 @@ export const safeSet = async (key, val) => {
   } catch (e) {
     console.error('[storage] localStorage write failed for', key, e);
   }
-  // Mirror to GitHub if cloud sync is enabled. Debounced + non-blocking.
+  // Mirror to GitHub if GitHub sync is enabled. Debounced + non-blocking.
+  // GitHub sync and ADHD OS cloud sync are mutually exclusive — `getSyncMode()`
+  // gates which one engages. Both are debounced inside their own engines.
   try {
     const s = await sync();
     if (s.isEnabled()) {
@@ -169,6 +180,15 @@ export const safeSet = async (key, val) => {
     }
   } catch (e) {
     console.error('[storage] sync engine write failed for', key, e);
+  }
+  // Mirror to the ADHD OS cloud backend if cloud sync is enabled.
+  try {
+    const c = await cloud();
+    if (c.isEnabled()) {
+      c.noteDirty(key, val);
+    }
+  } catch (e) {
+    console.error('[storage] cloud sync write failed for', key, e);
   }
   // Mirror to disk if a folder is connected (legacy path; only meaningful
   // when cloud sync is OFF — the UI enforces this).

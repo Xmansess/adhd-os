@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Settings as SettingsIcon, AlertCircle, HardDrive, Folder, FolderOpen, X, Check, Coins, Cloud, CloudOff, RefreshCw, ArrowDown, ArrowUp, Lock } from 'lucide-react';
-import { AUTH_ENABLED, lockNow } from '../components/AuthGate';
+import { AUTH_ENABLED, lockNow, signOutCloud } from '../components/AuthGate';
+import * as cloudSync from '../lib/cloudSync';
+import { getSyncMode, setSyncMode, getCloudApiUrl, setCloudApiUrl } from '../lib/syncMode';
 import { DEFAULT_TIME_BLOCKS, KEYS } from '../lib/storage';
 import { CREDIT_SOURCES } from '../lib/credits';
 import TimeBlockEditor from '../components/TimeBlockEditor';
@@ -140,13 +142,27 @@ export default function SettingsView({ timeBlocks, setTimeBlocks, onReloadFromDi
         />
       </section>
 
+      {/* === Storage mode === The high-level chooser. The detailed UIs below
+           (GitHub Cloud sync / ADHD OS account) light up based on which mode
+           is active. Switching modes is a per-device decision (local pref). */}
+      <section>
+        <h2 className="font-display italic text-[22px] text-ink mb-2">Storage mode</h2>
+        <p className="text-[12px] text-ink-500 mb-3 italic">
+          Where this device keeps your data. Local stays in this browser only. GitHub mirrors to a private repo you own. Cloud account uses the ADHD OS backend — sign in once on every device, sync happens automatically.
+        </p>
+        <StorageModePicker />
+      </section>
+
+      {/* === Cloud account (ADHD OS backend) === */}
+      <CloudAccountSection />
+
       {/* === Cloud sync === */}
       <section>
         <div className="flex items-center gap-2 mb-1">
           {syncEnabled && syncStatus.state !== 'disabled' && syncStatus.state !== 'error'
             ? <Cloud className="w-4 h-4 text-oxblood-500" />
             : <CloudOff className="w-4 h-4 text-ink-500" />}
-          <h2 className="font-display italic text-[22px] text-ink">Cloud sync</h2>
+          <h2 className="font-display italic text-[22px] text-ink">GitHub sync</h2>
         </div>
         <p className="text-[12px] text-ink-500 mb-4 italic">
           Sync your data across devices via a private GitHub repo of your own. No backend, no third-party database — your data lives in JSON files in your repo. Every save is a commit you could revert.
@@ -346,6 +362,153 @@ function SyncStateChip({ status }) {
     <span className={`px-2 py-0.5 rounded-notebook font-display italic text-[10px] flex-shrink-0 ${config.bg} ${config.text}`}>
       {config.label}
     </span>
+  );
+}
+
+// Three-way storage mode picker. Switching is reversible and per-device — your
+// data stays in localStorage either way; only what gets mirrored changes.
+function StorageModePicker() {
+  const [mode, setMode] = useState(() => getSyncMode());
+  const choose = (next) => {
+    setSyncMode(next);
+    setMode(next);
+    // Reload so the new mode picks up cleanly (re-init sync engines, gates).
+    if (confirm(`Switched to ${next}. Reload now so it takes effect?`)) {
+      window.location.reload();
+    }
+  };
+  const opts = [
+    { id: 'local-only', label: 'Local only',     hint: 'Everything stays in this browser. No sync. Default.' },
+    { id: 'github',     label: 'GitHub sync',    hint: 'Mirror to a private GitHub repo of yours. No accounts.' },
+    { id: 'cloud',      label: 'Cloud account',  hint: 'Sign in to the ADHD OS backend. Zero-config sync across devices.' },
+  ];
+  return (
+    <div className="space-y-2">
+      {opts.map((o) => (
+        <label key={o.id} className={`flex items-start gap-3 p-3 rounded-notebook border cursor-pointer transition ${mode === o.id ? 'border-oxblood-300 bg-oxblood-50/40' : 'border-paper-400 hover:border-ink-300'}`}>
+          <input
+            type="radio"
+            name="sync-mode"
+            value={o.id}
+            checked={mode === o.id}
+            onChange={() => choose(o.id)}
+            className="mt-1 accent-oxblood-500"
+          />
+          <div>
+            <div className="font-display italic text-[15px] text-ink">{o.label}</div>
+            <div className="text-[12px] text-ink-500 italic">{o.hint}</div>
+          </div>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+// Cloud account section — only renders when sync mode is 'cloud'. Shows
+// signed-in identity, sign-out, change of backend URL, data export, account
+// deletion (GDPR).
+function CloudAccountSection() {
+  const [mode] = useState(() => getSyncMode());
+  const [user, setUser] = useState(null);
+  const [apiUrl, setApiUrlState] = useState(() => getCloudApiUrl());
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null);
+
+  useEffect(() => {
+    if (mode !== 'cloud') return;
+    cloudSync.whoAmI().then((u) => setUser(u)).catch(() => setUser(null));
+  }, [mode]);
+
+  if (mode !== 'cloud') return null;
+
+  const onExport = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const dump = await cloudSync.exportAll();
+      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `adhd-os-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setNote('Exported.');
+    } catch (e) {
+      setNote(`Export failed: ${e.message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onDelete = async () => {
+    if (!confirm('Permanently delete your account and all server-side data? This cannot be undone. Your localStorage cache stays — clear browser data to wipe it too.')) return;
+    setBusy(true);
+    try {
+      await cloudSync.deleteAccount();
+      await signOutCloud(); // also reloads
+    } catch (e) {
+      setNote(`Delete failed: ${e.message}`);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section>
+      <div className="flex items-center gap-2 mb-1">
+        <Cloud className="w-4 h-4 text-oxblood-500" />
+        <h2 className="font-display italic text-[22px] text-ink">Cloud account</h2>
+      </div>
+      <p className="text-[12px] text-ink-500 mb-3 italic">
+        Signed in to the ADHD OS backend. Data syncs automatically. You can export everything as JSON or delete your account at any time.
+      </p>
+
+      {user ? (
+        <div className="pn-card p-4 space-y-3">
+          <div className="text-[13px]">
+            <div className="font-display italic text-ink-300 text-[11px] uppercase tracking-[.18em] mb-0.5">signed in as</div>
+            <div className="font-mono text-ink">{user.email}</div>
+            {user.name && <div className="text-[12px] italic text-ink-500">{user.name}</div>}
+          </div>
+          <div className="flex flex-wrap gap-2 pt-2 border-t border-paper-300/60">
+            <button
+              onClick={signOutCloud}
+              className="px-3 py-1.5 text-[13px] font-display italic border border-paper-400 hover:border-ink rounded-notebook transition"
+            >Sign out</button>
+            <button
+              onClick={onExport}
+              disabled={busy}
+              className="px-3 py-1.5 text-[13px] font-display italic border border-paper-400 hover:border-ink rounded-notebook transition flex items-center gap-1.5"
+            ><ArrowDown className="w-3 h-3" /> Export my data</button>
+            <button
+              onClick={onDelete}
+              disabled={busy}
+              className="px-3 py-1.5 text-[13px] font-display italic text-oxblood-500 border border-oxblood-200 hover:bg-oxblood-50 rounded-notebook transition"
+            >Delete account</button>
+          </div>
+          {note && <div role="status" className="text-[12px] italic text-ink-500">{note}</div>}
+        </div>
+      ) : (
+        <div className="pn-card p-4 space-y-2">
+          <p className="text-[12px] italic text-ink-500">Not signed in. Reload the app to see the sign-in screen.</p>
+        </div>
+      )}
+
+      <div className="mt-3">
+        <label className="block text-[11px] uppercase tracking-[.18em] text-ink-300 mb-1">Backend URL</label>
+        <input
+          type="url"
+          value={apiUrl}
+          onChange={(e) => setApiUrlState(e.target.value)}
+          onBlur={() => setCloudApiUrl(apiUrl)}
+          placeholder="https://api.adhd-os.example.com"
+          className="w-full px-3 py-1.5 text-[13px] font-mono bg-transparent border border-paper-400 rounded-notebook outline-none focus:border-oxblood-500"
+        />
+        <p className="text-[11px] italic text-ink-300 mt-1">
+          Where the ADHD OS backend lives. Set per device.
+        </p>
+      </div>
+    </section>
   );
 }
 

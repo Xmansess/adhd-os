@@ -4,6 +4,8 @@ import { uid, todayKey, blocksForDate, daysBetweenDateKeys } from './lib/helpers
 import { safeGet, safeSet, getSavedAt, getLastOpened, setLastOpened, KEYS, DEFAULT_TIME_BLOCKS } from './lib/storage';
 import { computeCredits } from './lib/credits';
 import * as syncEngine from './lib/syncEngine';
+import * as cloudSync from './lib/cloudSync';
+import { getSyncMode } from './lib/syncMode';
 import MobileNav from './components/MobileNav';
 import * as fs from './lib/fileStorage';
 
@@ -230,10 +232,20 @@ export default function App() {
   };
 
   const initCloudSync = () => {
-    if (!syncEngine.isEnabled()) return;
-    syncEngine.init({ onKeyLoaded: applyRemoteValue }).catch((e) => {
-      console.warn('[App] cloud sync init failed:', e.message);
-    });
+    // GitHub-backed sync (lib/syncEngine.js) — opt-in via Settings, mutually
+    // exclusive with the ADHD OS cloud backend (lib/cloudSync.js).
+    if (syncEngine.isEnabled()) {
+      syncEngine.init({ onKeyLoaded: applyRemoteValue }).catch((e) => {
+        console.warn('[App] github sync init failed:', e.message);
+      });
+    }
+    // ADHD OS cloud backend sync (lib/cloudSync.js) — engages when the user
+    // picked 'cloud' as their storage mode and signed in.
+    if (getSyncMode() === 'cloud' && cloudSync.isEnabled()) {
+      cloudSync.init({ onKeyLoaded: applyRemoteValue }).catch((e) => {
+        console.warn('[App] cloud account sync init failed:', e.message);
+      });
+    }
   };
 
   // Persist on change

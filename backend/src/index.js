@@ -1,0 +1,60 @@
+// ADHD OS backend entry. Single Hono app, single port. Routes:
+//   /auth/*           BetterAuth handler (sign-up, sign-in, password reset, sessions)
+//   /api/me           current user
+//   /api/me/export    full data dump (GDPR)
+//   /api/me/delete    account + data wipe (GDPR)
+//   /api/data         per-user key manifest
+//   /api/data/:key    per-user value (GET/PUT/DELETE)
+//   /health           liveness check for deployments
+//
+// CORS allows the frontend origin(s) listed in TRUSTED_ORIGINS env. Credentials
+// included so the BetterAuth session cookie rides along.
+
+import { serve } from '@hono/node-server';
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { auth } from './auth.js';
+import { requireUser } from './middleware.js';
+import { dataRoutes } from './routes/data.js';
+
+const app = new Hono();
+
+const trustedOrigins = (process.env.TRUSTED_ORIGINS || 'http://localhost:5173')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+app.use(
+  '*',
+  cors({
+    origin: trustedOrigins,
+    credentials: true,
+    allowHeaders: ['Content-Type', 'Authorization'],
+    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  }),
+);
+
+// BetterAuth mounts its own routes under /auth/*.
+app.on(['POST', 'GET'], '/auth/*', (c) => auth.handler(c.req.raw));
+
+// Liveness check for Fly.io / Render / Kubernetes / cf health.
+app.get('/health', (c) => c.json({ ok: true, ts: Date.now() }));
+
+// Everything under /api/* requires a valid session.
+app.use('/api/*', requireUser);
+app.route('/api', dataRoutes);
+
+// Catch-all 404 for unknown routes (keeps responses JSON).
+app.notFound((c) => c.json({ error: 'not_found', path: c.req.path }, 404));
+
+// Global error handler — logs the stack server-side, returns a safe message.
+app.onError((err, c) => {
+  console.error('[unhandled]', err);
+  return c.json({ error: 'server_error' }, 500);
+});
+
+const port = Number(process.env.PORT) || 8787;
+serve({ fetch: app.fetch, port }, (info) => {
+  console.log(`[adhd-os-backend] listening on http://localhost:${info.port}`);
+  console.log(`[adhd-os-backend] trusted origins: ${trustedOrigins.join(', ')}`);
+});
