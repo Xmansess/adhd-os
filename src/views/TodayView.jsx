@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import {
   Plus, Sun, Inbox, ArrowRight, Sparkles, Check, Star, BookOpen, GraduationCap,
   Repeat, Clock, ChevronDown, ChevronRight, X, FileText, ListChecks, Calendar, RotateCcw,
@@ -8,6 +8,7 @@ import TimeBlockEditor from '../components/TimeBlockEditor';
 import DayCalendar from '../components/DayCalendar';
 import {
   todayKey, currentTimeBlock, isCompletionDone, isHabitActiveOnDate, getHabitSubProgress,
+  parseHM, formatTime,
 } from '../lib/helpers';
 import { getCalibration, fmtMins, realisticMinutes, getActualMinutes } from '../lib/estimate';
 
@@ -38,6 +39,7 @@ export default function TodayView(props) {
     completeSubgoalForToday, uncompleteSubgoalForToday, subgoalDoneToday, now,
     notes, openNoteFromTask, moveItemToBlock,
     toggleHabit, toggleHabitSubStep,
+    showReturn, returnGap, onDismissReturn, onClearSlate, convertTaskToNote,
   } = props;
 
   const [showDayPlanEditor, setShowDayPlanEditor] = useState(false);
@@ -77,6 +79,9 @@ export default function TodayView(props) {
   const [quickBlockId, setQuickBlockId] = useState('');
   const [quickEstimate, setQuickEstimate] = useState(null); // minutes or null
   const [editingTaskId, setEditingTaskId] = useState(null);
+  // P5 "just one thing" — overwhelm escape hatch. When true, the day collapses to
+  // a single suggested task and everything else is hidden.
+  const [justOne, setJustOne] = useState(false);
 
   // === Drag and drop state ===
   // dragItem = { kind, id } when a row is being dragged; null otherwise.
@@ -169,6 +174,35 @@ export default function TodayView(props) {
   }, [top3, tasks, books, goals, bookProgressToday, subgoalDoneToday]);
 
   const currentBlock = currentTimeBlock(timeBlocks, now);
+  // Phase 2 timeline: minutes-since-midnight for "now", and the index of the first
+  // block that starts after now (the "next" block). The now-line renders just before
+  // that index, so it lands right after the current block and reads past → now → next.
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const nowMarkerIndex = (() => {
+    for (let i = 0; i < timeBlocks.length; i++) {
+      const s = parseHM(timeBlocks[i].start);
+      if (s != null && s > nowMin) return i;
+    }
+    return timeBlocks.length; // now is past every block's start → marker at the end
+  })();
+
+  // P5: pick the ONE task to surface in "just one thing" mode.
+  // Priority: a still-open Top-3 task → the current time block's first task → the
+  // oldest today task. Returns null when there are no today tasks at all.
+  const oneThing = useMemo(() => {
+    for (const r of top3) {
+      if (r.kind === 'task') {
+        const t = todayTasks.find((x) => x.id === r.id);
+        if (t) return t;
+      }
+    }
+    if (currentBlock) {
+      const inBlock = todayTasks.find((t) => pickBlockForTask(t, timeBlocks) === currentBlock.id);
+      if (inBlock) return inBlock;
+    }
+    return todayTasks.length ? todayTasks[todayTasks.length - 1] : null;
+  }, [top3, todayTasks, currentBlock, timeBlocks]);
+
   const todayK = todayKey();
   // Every habit active today (per its daysOfWeek), in HabitsView order. Powers
   // the "Today's habits" checklist strip — a quick top-of-page place to tick
@@ -187,6 +221,36 @@ export default function TodayView(props) {
 
   return (
     <div className="space-y-10">
+      {/* Return ritual — warm, no-guilt welcome after a multi-day absence.
+          Inline + dismissible (never a modal), echoes the "stay kind to future-you" voice. */}
+      {showReturn && (
+        <section aria-label="Welcome back" className="pn-card px-4 py-3.5 flex items-start gap-3">
+          <Sparkles className="w-4 h-4 text-oxblood-400 mt-1 flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <div className="eyebrow mb-0.5">welcome back</div>
+            <div className="font-display italic text-[19px] text-ink leading-snug">
+              Today's a fresh page. Start with one thing?
+            </div>
+            <div className="flex items-center gap-4 mt-2.5">
+              <button
+                onClick={() => { setJustOne(true); onDismissReturn(); }}
+                className="font-body text-[13px] text-paper bg-oxblood-500 hover:bg-oxblood-600 px-3 py-1.5 rounded-notebook transition"
+              >
+                Start with one thing
+              </button>
+              <button
+                onClick={onClearSlate}
+                className="font-body italic text-[13px] text-ink-400 hover:text-oxblood-500 transition"
+              >
+                clear the slate
+              </button>
+            </div>
+          </div>
+          <button onClick={onDismissReturn} aria-label="Dismiss" className="p-1.5 text-ink-300 hover:text-ink transition flex-shrink-0">
+            <X className="w-4 h-4" />
+          </button>
+        </section>
+      )}
       {/* Quick capture — inviting blank line on the page */}
       <div className="relative">
         <div className="absolute left-1 top-2.5 text-oxblood-400 text-sm">✎</div>
@@ -304,6 +368,15 @@ export default function TodayView(props) {
                 <RotateCcw className="w-3 h-3" /> use default
               </button>
             )}
+            {!justOne && totalItems > 0 && (
+              <button
+                onClick={() => setJustOne(true)}
+                className="font-display italic text-ink-300 hover:text-oxblood-500 flex items-center gap-1"
+                title="Hide everything except one thing"
+              >
+                <Sparkles className="w-3 h-3" /> just one thing
+              </button>
+            )}
             <button
               onClick={openDayPlanEditor}
               className="font-display italic text-oxblood-500 hover:text-oxblood-600 flex items-center gap-1"
@@ -359,6 +432,14 @@ export default function TodayView(props) {
           </div>
         )}
 
+        {justOne ? (
+          <OneThingFocus
+            task={oneThing}
+            onComplete={() => { if (oneThing) completeTask(oneThing.id); }}
+            onExit={() => setJustOne(false)}
+          />
+        ) : (
+        <>
         <DayPlannedSummary todayTasks={todayTasks} tasks={tasks} />
 
         {totalItems === 0 ? (
@@ -401,6 +482,7 @@ export default function TodayView(props) {
                 uncompleteSubgoalForToday={uncompleteSubgoalForToday}
                 toggleHabit={toggleHabit}
                 toggleHabitSubStep={toggleHabitSubStep}
+                convertTaskToNote={convertTaskToNote}
                 notes={notes}
                 openNoteFromTask={openNoteFromTask}
                 allTasks={tasks}
@@ -411,12 +493,17 @@ export default function TodayView(props) {
                 onDropToBlock={handleDrop}
               />
             )}
-            {timeBlocks.map((b) => (
+            {timeBlocks.map((b, i) => {
+              const endM = parseHM(b.end);
+              const isPast = endM != null && endM <= nowMin && currentBlock?.id !== b.id;
+              return (
+              <Fragment key={b.id}>
+              {i === nowMarkerIndex && <NowMarker now={now} />}
               <TimeBlockSection
-                key={b.id}
                 block={b}
                 items={grouped[b.id] || []}
                 isCurrent={currentBlock?.id === b.id}
+                isPast={isPast}
                 projects={projects}
                 habits={habits}
                 timeBlocks={timeBlocks}
@@ -433,6 +520,7 @@ export default function TodayView(props) {
                 uncompleteSubgoalForToday={uncompleteSubgoalForToday}
                 toggleHabit={toggleHabit}
                 toggleHabitSubStep={toggleHabitSubStep}
+                convertTaskToNote={convertTaskToNote}
                 notes={notes}
                 openNoteFromTask={openNoteFromTask}
                 allTasks={tasks}
@@ -442,8 +530,13 @@ export default function TodayView(props) {
                 setDragOverBlockId={setDragOverBlockId}
                 onDropToBlock={handleDrop}
               />
-            ))}
+              </Fragment>
+              );
+            })}
+            {nowMarkerIndex >= timeBlocks.length && <NowMarker now={now} />}
           </div>
+        )}
+        </>
         )}
       </section>
 
@@ -647,12 +740,61 @@ function DailyHabitsStrip({ habits, allHabitCount, timeBlocks, toggleHabit, togg
 }
 
 // === Time block as a journal entry ===
+// P5 "just one thing": one task, big and calm, with a gentle exit. When the task is
+// completed it leaves today, the parent recomputes the next one, and this re-renders
+// with it — so the user can chip through one-at-a-time without the full list.
+function OneThingFocus({ task, onComplete, onExit }) {
+  if (!task) {
+    return (
+      <div className="pn-card px-6 py-10 text-center">
+        <p className="font-display italic text-[18px] text-ink">Nothing to focus on right now.</p>
+        <p className="text-[12px] text-ink-300 mt-1 italic">Capture something above, or take the win.</p>
+        <button onClick={onExit} className="mt-5 font-display italic text-[13px] text-oxblood-500 hover:text-oxblood-600">
+          show the whole day
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="pn-card px-6 py-10 text-center">
+      <div className="eyebrow mb-3">just this one</div>
+      <p className="font-display text-[26px] text-ink leading-snug mb-7">{task.text}</p>
+      <div className="flex items-center justify-center gap-5">
+        <button
+          onClick={onComplete}
+          className="font-body text-[14px] text-paper bg-oxblood-500 hover:bg-oxblood-600 px-4 py-2 rounded-notebook transition"
+        >
+          Mark it done
+        </button>
+        <button onClick={onExit} className="font-display italic text-[13px] text-ink-400 hover:text-oxblood-500 transition">
+          show the whole day
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Phase 2 timeline: a thin "now" line that separates past blocks from upcoming ones.
+function NowMarker({ now }) {
+  return (
+    <div className="grid grid-cols-[80px_1fr] gap-4 items-center py-1.5" aria-hidden="true">
+      <div className="font-mono text-[10px] uppercase tracking-[.18em] text-oxblood-500 text-right pr-1">now</div>
+      <div className="flex items-center gap-2">
+        <span className="w-1.5 h-1.5 rounded-full bg-oxblood-500 flex-shrink-0" />
+        <span className="flex-1 h-px bg-oxblood-300" />
+        <span className="font-mono text-[10px] text-oxblood-500 tabular-nums">{formatTime(now)}</span>
+      </div>
+    </div>
+  );
+}
+
 function TimeBlockSection({
-  block, items, isCurrent, projects, habits, timeBlocks, top3,
+  block, items, isCurrent, isPast, projects, habits, timeBlocks, top3,
   editingTaskId, setEditingTaskId, updateTask, deleteTask, completeTask,
   toggleTop3, recordReadingDone, recordReadingUndo,
   completeSubgoalForToday, uncompleteSubgoalForToday,
   toggleHabit, toggleHabitSubStep,
+  convertTaskToNote,
   notes, openNoteFromTask, allTasks,
   dragItem, setDragItem, dragOverBlockId, setDragOverBlockId, onDropToBlock,
 }) {
@@ -695,7 +837,7 @@ function TimeBlockSection({
         if (!dragItem) return;
         onDropToBlock(block.id, dragItem.kind, dragItem.id);
       }}
-      className={`grid grid-cols-[80px_1fr] gap-4 py-4 border-t border-paper-400 ${isCurrent ? '' : ''} transition-all`}
+      className={`grid grid-cols-[80px_1fr] gap-4 py-4 border-t border-paper-400 ${isPast && !isDragOver ? 'opacity-50 hover:opacity-100' : ''} transition-all`}
       style={containerStyle}
     >
       <div className="font-mono text-[11px] text-ink-300 leading-tight tabular-nums">
@@ -746,6 +888,7 @@ function TimeBlockSection({
                 onDelete={() => item.kind === 'task' && deleteTask(item.task.id)}
                 onTogglePin={() => toggleTop3(item)}
                 toggleHabitSubStep={toggleHabitSubStep}
+                convertTaskToNote={convertTaskToNote}
                 notes={notes}
                 openNoteFromTask={openNoteFromTask}
                 allTasks={allTasks}
@@ -767,7 +910,7 @@ function itemRefId(item) {
   return null;
 }
 
-function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, onStartEdit, onSaveEdit, onCancelEdit, onComplete, onDelete, onTogglePin, toggleHabitSubStep, notes, openNoteFromTask, dragItem, setDragItem, allTasks }) {
+function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, onStartEdit, onSaveEdit, onCancelEdit, onComplete, onDelete, onTogglePin, toggleHabitSubStep, convertTaskToNote, notes, openNoteFromTask, dragItem, setDragItem, allTasks }) {
   // Drag handlers — same shape for all kinds. We don't make the row draggable while editing
   // (it'd interfere with selecting text inside the editor inputs).
   // Habits aren't draggable: they have a Schedule field in HabitsView; dragging
@@ -811,6 +954,7 @@ function UnifiedItemRow({ item, projects, habits, timeBlocks, isTop3, editing, o
           onCancelEdit={onCancelEdit}
           onComplete={onComplete}
           onDelete={onDelete}
+          onConvertToNote={convertTaskToNote ? () => convertTaskToNote(item.task.id) : undefined}
         />
         {!editing && (
           <button

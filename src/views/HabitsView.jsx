@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import {
-  Repeat, Plus, Target, Flame, Check, Edit2, Sun, Trash2, X, Clock, Calendar, ListChecks, GripVertical,
+  Repeat, Plus, Target, Check, Edit2, Sun, Trash2, X, Clock, Calendar, ListChecks, GripVertical,
 } from 'lucide-react';
 import {
-  todayKey, getLastNDays, getStreak, getLastNCount, isCompletionDone, isHabitActiveOnDate, getHabitSubProgress,
+  todayKey, getLastNDays, forgivingSignal, isCompletionDone, isHabitActiveOnDate, getHabitSubProgress,
 } from '../lib/helpers';
 
 // Days of the week. JS `getDay()` returns 0..6 starting Sunday — we keep the
@@ -229,8 +229,7 @@ export default function HabitsView({ habits, addHabit, updateHabit, toggleHabit,
                   onDelete={() => { if (confirm(`Delete "${h.name}"?`)) { deleteHabit(h.id); setEditingHabitId(null); } }} />
               );
             }
-            const streak = getStreak(h.completions || {});
-            const last7 = getLastNCount(h.completions || {}, 7);
+            const signal = forgivingSignal(h.completions, 14);
             const doneToday = isCompletionDone(h.completions?.[today]);
             const sub = getHabitSubProgress(h, today);
             const block = h.blockId && timeBlocks.find((b) => b.id === h.blockId);
@@ -263,12 +262,7 @@ export default function HabitsView({ habits, addHabit, updateHabit, toggleHabit,
                       )}
                     </div>
                     <div className="flex items-center gap-3 text-[11px] text-ink-500 mt-0.5 flex-wrap">
-                      {streak > 0 && (
-                        <span className="flex items-center gap-1 text-oxblood-500 font-medium">
-                          <Flame className="w-3 h-3" /> <span className="font-mono tabular-nums">{streak}d</span>
-                        </span>
-                      )}
-                      <span className="font-mono tabular-nums">{last7}/7 last week</span>
+                      <span className="font-mono tabular-nums">{signal.done} of last {signal.window} days</span>
                       {block && (
                         <span className="flex items-center gap-1 text-ink-300 font-display italic">
                           <Clock className="w-3 h-3" /> {block.label}

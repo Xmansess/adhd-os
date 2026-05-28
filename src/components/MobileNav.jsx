@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
-  Sun, Zap, BookOpen, GraduationCap, Repeat, Folder, Wallet, FileText,
+  Sun, Zap, BookOpen, Compass, Repeat, Wallet, FileText,
   Settings as SettingsIcon, Trash2, Dumbbell, MoreHorizontal, X,
 } from 'lucide-react';
 
@@ -17,13 +17,12 @@ const PRIMARY = [
 ];
 
 const SECONDARY = [
-  { id: 'books',     icon: BookOpen,      label: 'Books' },
-  { id: 'education', icon: GraduationCap, label: 'Education' },
-  { id: 'projects',  icon: Folder,        label: 'Projects' },
-  { id: 'money',     icon: Wallet,        label: 'Money' },
-  { id: 'notes',     icon: FileText,      label: 'Notes' },
-  { id: 'trash',     icon: Trash2,        label: 'Trash' },
-  { id: 'settings',  icon: SettingsIcon,  label: 'Settings' },
+  { id: 'plan',     icon: Compass,       label: 'Plan' },
+  { id: 'books',    icon: BookOpen,      label: 'Books' },
+  { id: 'money',    icon: Wallet,        label: 'Money' },
+  { id: 'notes',    icon: FileText,      label: 'Notes' },
+  { id: 'trash',    icon: Trash2,        label: 'Trash' },
+  { id: 'settings', icon: SettingsIcon,  label: 'Settings' },
 ];
 
 // Build the full set so we can recognize the active tab anywhere.

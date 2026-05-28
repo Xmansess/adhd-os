@@ -19,6 +19,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 //     a cached track list while we refresh in the background is fine.
 
 export default defineConfig({
+  // Bind dev + preview servers to all network interfaces so other devices on the
+  // LAN (phone, tablet) can hit the app at http://<your-lan-ip>:5173 / :4173.
+  // Vite prints the "Network:" URL on boot. The first run may trigger a Windows
+  // Firewall prompt for Node — click "Allow access" on Private networks.
+  server: { host: true },
+  preview: { host: true },
   plugins: [
     react(),
     VitePWA({

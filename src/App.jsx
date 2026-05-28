@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { uid, todayKey, blocksForDate } from './lib/helpers';
-import { safeGet, safeSet, getSavedAt, KEYS, DEFAULT_TIME_BLOCKS } from './lib/storage';
+import { uid, todayKey, blocksForDate, daysBetweenDateKeys } from './lib/helpers';
+import { safeGet, safeSet, getSavedAt, getLastOpened, setLastOpened, KEYS, DEFAULT_TIME_BLOCKS } from './lib/storage';
 import { computeCredits } from './lib/credits';
 import * as syncEngine from './lib/syncEngine';
+import * as cloudSync from './lib/cloudSync';
+import { getSyncMode } from './lib/syncMode';
 import MobileNav from './components/MobileNav';
 import * as fs from './lib/fileStorage';
 
@@ -26,6 +28,9 @@ import TrashView from './views/TrashView';
 export default function App() {
   // === Navigation ===
   const [tab, setTab] = useState('today');
+  // P2: Projects + Education are unified under one "Plan" surface. This sub-toggle
+  // chooses which half is shown. Non-destructive — both stores stay separate.
+  const [planSub, setPlanSub] = useState('goals');
 
   // === Persisted state ===
   const [tasks, setTasks] = useState([]);
@@ -66,12 +71,25 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState(new Date());
   const loadedRef = useRef(false);
+  // Return ritual: whole-day gap since THIS device last opened, computed once on load.
+  // gap >= 2 surfaces a warm welcome-back banner on the Do page. Device-local (see storage).
+  const [returnGap, setReturnGap] = useState(0);
+  const [showReturn, setShowReturn] = useState(false);
+  // Transient "Cleared N — undo" toast after clear-the-slate. { count, trashIds }.
+  const [slateToast, setSlateToast] = useState(null);
 
   // Tick clock every second
   useEffect(() => {
     const i = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(i);
   }, []);
+
+  // Auto-dismiss the clear-the-slate undo toast after 6s.
+  useEffect(() => {
+    if (!slateToast) return;
+    const t = setTimeout(() => setSlateToast(null), 6000);
+    return () => clearTimeout(t);
+  }, [slateToast]);
 
   // Initial load
   useEffect(() => {
@@ -84,6 +102,18 @@ export default function App() {
     }, 2000);
     (async () => {
       try {
+        // Return ritual: read THIS device's last-open day before recording today.
+        // A gap of 2+ local days surfaces the welcome-back banner. Read-then-write
+        // so the first open of a new day still reflects the prior open.
+        const _lastOpened = getLastOpened();
+        const _today = todayKey();
+        const _gap = _lastOpened ? daysBetweenDateKeys(_lastOpened, _today) : 0;
+        setLastOpened(_today);
+        if (!cancelled && _gap >= 2) {
+          setReturnGap(_gap);
+          setShowReturn(true);
+        }
+
         // Try to silently restore a previously-connected folder before reading.
         // If granted, safeGet() will prefer disk; if not (or unsupported), it falls back to localStorage.
         await fs.tryRestore().catch(() => {});
@@ -202,10 +232,20 @@ export default function App() {
   };
 
   const initCloudSync = () => {
-    if (!syncEngine.isEnabled()) return;
-    syncEngine.init({ onKeyLoaded: applyRemoteValue }).catch((e) => {
-      console.warn('[App] cloud sync init failed:', e.message);
-    });
+    // GitHub-backed sync (lib/syncEngine.js) — opt-in via Settings, mutually
+    // exclusive with the ADHD OS cloud backend (lib/cloudSync.js).
+    if (syncEngine.isEnabled()) {
+      syncEngine.init({ onKeyLoaded: applyRemoteValue }).catch((e) => {
+        console.warn('[App] github sync init failed:', e.message);
+      });
+    }
+    // ADHD OS cloud backend sync (lib/cloudSync.js) — engages when the user
+    // picked 'cloud' as their storage mode and signed in.
+    if (getSyncMode() === 'cloud' && cloudSync.isEnabled()) {
+      cloudSync.init({ onKeyLoaded: applyRemoteValue }).catch((e) => {
+        console.warn('[App] cloud account sync init failed:', e.message);
+      });
+    }
   };
 
   // Persist on change
@@ -883,6 +923,40 @@ export default function App() {
   const purgeFromTrash = (trashId) => setTrash((prev) => prev.filter((e) => e.id !== trashId));
   const emptyTrash = () => setTrash([]);
 
+  // === Return ritual: clear the slate ===
+  // Moves undone today-tasks into the 7-day Trash (restorable) and shows an undo
+  // toast. Habits / books / goals are left untouched. Credits are append-only, so
+  // this never changes the score. No-op when nothing is undone.
+  const clearSlate = () => {
+    const undone = tasks.filter((t) => t.status === 'today');
+    setShowReturn(false);
+    if (undone.length === 0) return;
+    const entries = undone.map((t) => ({ id: 'tr-' + uid(), kind: 'task', payload: t, deletedAt: Date.now() }));
+    const ids = new Set(undone.map((t) => t.id));
+    setTrash((prev) => [...entries, ...prev]);
+    setTasks((prev) => prev.filter((t) => !ids.has(t.id)));
+    setSlateToast({ count: undone.length, trashIds: entries.map((e) => e.id) });
+  };
+  const undoClearSlate = () => {
+    if (!slateToast?.trashIds) return;
+    slateToast.trashIds.forEach((id) => restoreFromTrash(id));
+    setSlateToast(null);
+  };
+
+  // === Capture bridge (P6) ===
+  // Turn a captured task into a note (its text becomes the note title), then jump to it.
+  const convertTaskToNote = (taskId) => {
+    const task = tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const id = addNote();
+    updateNote(id, { title: task.text, body: '' });
+    deleteTask(taskId);
+    setOpenNoteId(id);
+    setTab('notes');
+  };
+  // Note: the reverse direction (note → today task) already exists in NotesView
+  // via its addTask prop ("Task lands in Today, stays linked to this note").
+
   // === Playlist ops ===
   const addPlaylist = (name) => {
     setPlaylists((prev) => [...prev, { id: uid(), name, tracks: [], createdAt: Date.now() }]);
@@ -1014,6 +1088,9 @@ export default function App() {
                 now={now}
                 notes={notes} openNoteFromTask={openNoteFromTask}
                 moveItemToBlock={moveItemToBlock}
+                showReturn={showReturn} returnGap={returnGap}
+                onDismissReturn={() => setShowReturn(false)} onClearSlate={clearSlate}
+                convertTaskToNote={convertTaskToNote}
               />
             )}
             {tab === 'focus' && (
@@ -1025,11 +1102,33 @@ export default function App() {
                 startReading={startReading} finishBook={finishBook} returnToBacklog={returnToBacklog}
                 setBookStatus={setBookStatus} />
             )}
-            {tab === 'education' && (
-              <EducationView goals={goals} addGoal={addGoal} updateGoal={updateGoal} deleteGoal={deleteGoal}
-                addSubgoal={addSubgoal} updateSubgoal={updateSubgoal} deleteSubgoal={deleteSubgoal}
-                toggleSubgoalToday={toggleSubgoalToday}
-                openGoalId={openGoalId} setOpenGoalId={setOpenGoalId} />
+            {tab === 'plan' && (
+              <div>
+                {/* One home for the long-arc stuff: goals (with sub-goal roadmaps)
+                    and projects (task groups). Toggle between the two halves. */}
+                <div className="flex items-center mb-6 border border-paper-400 rounded-notebook w-fit overflow-hidden">
+                  <button
+                    onClick={() => setPlanSub('goals')}
+                    className={`px-4 py-1.5 text-[13px] font-display italic transition ${planSub === 'goals' ? 'bg-oxblood-500 text-paper' : 'text-ink-500 hover:text-ink'}`}
+                  >Goals</button>
+                  <button
+                    onClick={() => setPlanSub('projects')}
+                    className={`px-4 py-1.5 text-[13px] font-display italic transition ${planSub === 'projects' ? 'bg-oxblood-500 text-paper' : 'text-ink-500 hover:text-ink'}`}
+                  >Projects</button>
+                </div>
+                {planSub === 'goals' ? (
+                  <EducationView goals={goals} addGoal={addGoal} updateGoal={updateGoal} deleteGoal={deleteGoal}
+                    addSubgoal={addSubgoal} updateSubgoal={updateSubgoal} deleteSubgoal={deleteSubgoal}
+                    toggleSubgoalToday={toggleSubgoalToday}
+                    openGoalId={openGoalId} setOpenGoalId={setOpenGoalId} />
+                ) : (
+                  <ProjectsView projects={projects} tasks={tasks} openProjectId={openProjectId} setOpenProjectId={setOpenProjectId}
+                    addProject={addProject} updateProject={updateProject} deleteProject={deleteProject}
+                    addTask={addTask} updateTask={updateTask} deleteTask={deleteTask}
+                    timeBlocks={timeBlocks}
+                    notes={notes} openNoteFromTask={openNoteFromTask} />
+                )}
+              </div>
             )}
             {tab === 'habits' && (
               <HabitsView habits={habits} addHabit={addHabit} updateHabit={updateHabit}
@@ -1049,13 +1148,6 @@ export default function App() {
                 completeWorkout={completeWorkout}
                 deleteWorkout={deleteWorkout}
               />
-            )}
-            {tab === 'projects' && (
-              <ProjectsView projects={projects} tasks={tasks} openProjectId={openProjectId} setOpenProjectId={setOpenProjectId}
-                addProject={addProject} updateProject={updateProject} deleteProject={deleteProject}
-                addTask={addTask} updateTask={updateTask} deleteTask={deleteTask}
-                timeBlocks={timeBlocks}
-                notes={notes} openNoteFromTask={openNoteFromTask} />
             )}
             {tab === 'money' && (
               <MoneyView
@@ -1114,6 +1206,23 @@ export default function App() {
         addToPlaylist={addToPlaylist}
         removeFromPlaylist={removeFromPlaylist}
       />
+      {/* Clear-the-slate undo toast — bottom-center, announced to screen readers. */}
+      {slateToast && (
+        <div
+          role="status" aria-live="polite"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2 rounded-notebook pn-card shadow-sm"
+        >
+          <span className="font-body text-[13px] text-ink-600">
+            Cleared {slateToast.count} {slateToast.count === 1 ? 'task' : 'tasks'}
+          </span>
+          <button
+            onClick={undoClearSlate}
+            className="font-display italic text-[14px] text-oxblood-500 hover:text-oxblood-600 underline underline-offset-2"
+          >
+            undo
+          </button>
+        </div>
+      )}
     </div>
   );
 }

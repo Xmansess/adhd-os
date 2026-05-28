@@ -18,6 +18,7 @@ export default function TaskRow({
   onComplete,
   onDelete,
   onMoveLater,
+  onConvertToNote,
   notes = [],
   openNoteFromTask,
   allTasks = [],
@@ -101,6 +102,9 @@ export default function TaskRow({
         <button onClick={onStartEdit} title="Edit" className="p-1 text-ink-300 hover:text-ink transition"><Edit2 className="w-3 h-3" /></button>
         {onMoveLater && (
           <button onClick={onMoveLater} title="Later" className="p-1 text-ink-300 hover:text-ink transition"><Clock className="w-3 h-3" /></button>
+        )}
+        {onConvertToNote && (
+          <button onClick={onConvertToNote} title="Turn into a note" className="p-1 text-ink-300 hover:text-oxblood-500 transition"><FileText className="w-3 h-3" /></button>
         )}
         <button onClick={onDelete} title="Delete" className="p-1 text-ink-300 hover:text-oxblood-500 transition"><Trash2 className="w-3 h-3" /></button>
       </div>

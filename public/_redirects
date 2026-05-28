@@ -1,0 +1,4 @@
+# Cloudflare Pages SPA fallback: every non-asset path falls back to index.html
+# so deep links, PWA refreshes, and the service worker boot all work. Vercel
+# already does this via vercel.json — this file is the equivalent for Pages.
+/*    /index.html   200
