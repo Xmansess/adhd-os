@@ -136,6 +136,20 @@ export async function forgetPassword({ email }) {
   });
 }
 
+/** Start the OAuth flow for a social provider. The backend returns the
+ *  provider's consent URL; we redirect the browser there. After consent,
+ *  the provider sends the user back to BACKEND_URL/auth/callback/<provider>,
+ *  the backend sets the session cookie, then redirects to `callbackURL`. */
+export async function signInWithSocial(provider) {
+  const callbackURL = window.location.origin + window.location.pathname;
+  const r = await api('/auth/sign-in/social', {
+    method: 'POST',
+    body: JSON.stringify({ provider, callbackURL }),
+  });
+  if (!r?.url) throw new Error('Provider did not return a redirect URL');
+  window.location.href = r.url;
+}
+
 export async function whoAmI() {
   try {
     const u = await api('/api/me');

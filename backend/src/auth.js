@@ -71,5 +71,27 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24, // re-issue cookie if older than 1 day
   },
 
-  // socialProviders: { google: { ... }, github: { ... } } — added later when needed.
+  // OAuth providers. Empty when credentials aren't set — only enabled
+  // providers show up in /auth/sign-in/social. Add more (github, apple,
+  // microsoft, ...) the same way; BetterAuth has built-ins.
+  socialProviders: {
+    ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+      ? {
+          google: {
+            clientId: process.env.GOOGLE_CLIENT_ID,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+          },
+        }
+      : {}),
+  },
+
+  // Account linking: same email across email/password and OAuth → one user.
+  // Without this, signing in with Google on an existing email/password account
+  // creates a second user. Trusted providers list keeps the merge safe.
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ['google'],
+    },
+  },
 });
