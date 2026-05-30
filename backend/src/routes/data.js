@@ -145,6 +145,7 @@ dataRoutes.post('/me/delete', async (c) => {
   const user = c.get('user');
   await audit(c, 'account_delete_request', { email: user.email });
   // CASCADE on sessions/accounts/user_data is set in the schema.
-  await pool.query(`DELETE FROM users WHERE id = $1`, [user.id]);
+  // BetterAuth's table is "user" (singular, quoted to preserve case).
+  await pool.query(`DELETE FROM "user" WHERE "id" = $1`, [user.id]);
   return c.json({ ok: true });
 });

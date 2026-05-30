@@ -1,0 +1,64 @@
+name: Deploy to production
+
+on:
+  push:
+    branches: [master]
+  # Allows manual re-runs from the Actions tab (Re-run all jobs button).
+  workflow_dispatch:
+
+# Don't cut off a deploy mid-flight if another one starts; queue them.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Deploy on the VM
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+              -o StrictHostKeyChecking=no \
+              -o ServerAliveInterval=30 \
+              "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+              'bash -s' <<'REMOTE'
+            set -euo pipefail
+            cd ~/adhd-os
+            echo ">>> git pull"
+            git fetch --quiet origin master
+            git reset --hard origin/master
+            echo ">>> frontend deps + build"
+            npm install --no-audit --no-fund --prefer-offline
+            npm run build
+            echo ">>> backend deps"
+            cd backend
+            npm install --no-audit --no-fund --prefer-offline
+            echo ">>> restart backend"
+            pm2 restart adhd-os-backend --update-env
+            echo ">>> reload nginx"
+            sudo systemctl reload nginx
+            echo ">>> deployed at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          REMOTE
+
+      - name: Smoke test
+        run: |
+          HOST="${{ secrets.DEPLOY_HOST }}.nip.io"
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS --max-time 5 "https://$HOST/health" | grep -q '"ok":true'; then
+              echo "✓ Health check passed on attempt $i"
+              exit 0
+            fi
+            echo "Attempt $i: not healthy yet, waiting..."
+            sleep 3
+          done
+          echo "✗ Health check failed after 10 attempts"
+          exit 1
