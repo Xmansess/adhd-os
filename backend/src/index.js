@@ -35,6 +35,17 @@ app.use(
   }),
 );
 
+// Public: which social login providers are actually configured. The sign-in
+// screen reads this to decide whether to show e.g. the Google button, so a
+// provider with no credentials never shows a dead button. Registered BEFORE
+// the BetterAuth /auth/* catch-all so it isn't swallowed by it. Lives under
+// /auth/ so the existing nginx proxy rule covers it.
+app.get('/auth/social-providers', (c) =>
+  c.json({
+    google: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+  }),
+);
+
 // BetterAuth mounts its own routes under /auth/*.
 app.on(['POST', 'GET'], '/auth/*', (c) => auth.handler(c.req.raw));
 

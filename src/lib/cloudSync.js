@@ -136,6 +136,13 @@ export async function forgetPassword({ email }) {
   });
 }
 
+/** Which social login providers the backend has configured, e.g. { google: true }.
+ *  The sign-in screen uses this to avoid showing a button that can't work.
+ *  Returns {} on any failure so the UI simply hides social buttons. */
+export async function getSocialProviders() {
+  try { return await api('/auth/social-providers'); } catch { return {}; }
+}
+
 /** Start the OAuth flow for a social provider. The backend returns the
  *  provider's consent URL; we redirect the browser there. After consent,
  *  the provider sends the user back to BACKEND_URL/auth/callback/<provider>,

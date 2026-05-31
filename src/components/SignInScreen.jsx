@@ -46,10 +46,18 @@ export default function SignInScreen({ onSignedIn }) {
   // If api url isn't set, prompt for it before sign-in works.
   const needsApiUrl = !apiUrl;
 
+  // Which social providers the backend actually has configured. We only show a
+  // social button (e.g. Google) when its credentials exist server-side.
+  const [providers, setProviders] = useState({});
+
   useEffect(() => {
     // Probe in case the user is already signed in (cookie still valid).
     cloud.whoAmI().then((u) => { if (u) onSignedIn(u); }).catch(() => {});
   }, [onSignedIn]);
+
+  useEffect(() => {
+    cloud.getSocialProviders().then(setProviders).catch(() => setProviders({}));
+  }, []);
 
   const t = MODES[mode];
 
@@ -169,7 +177,7 @@ export default function SignInScreen({ onSignedIn }) {
           {busy ? '…' : t.submit}
         </button>
 
-        {mode !== 'forgot' && (
+        {mode !== 'forgot' && providers.google && (
           <>
             <div className="mt-5 flex items-center gap-3">
               <span className="flex-1 h-px bg-paper-400" />
