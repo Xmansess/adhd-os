@@ -5,6 +5,9 @@ import {
   hasChosenMode,
   markModeChosen,
   resetModeChoice,
+  requestRepick,
+  isRepickRequested,
+  clearRepick,
   isExistingUser,
 } from './syncMode';
 
@@ -57,6 +60,35 @@ describe('resetModeChoice', () => {
     expect(hasChosenMode()).toBe(false);
     // Mode key removed → getSyncMode falls back to the build default.
     expect(['local-only', 'cloud']).toContain(getSyncMode());
+  });
+});
+
+describe('requestRepick / isRepickRequested / clearRepick', () => {
+  it('clears the current choice and flags a re-pick', () => {
+    setSyncMode('cloud');
+    markModeChosen();
+    requestRepick();
+    expect(hasChosenMode()).toBe(false);
+    expect(isRepickRequested()).toBe(true);
+  });
+
+  it('re-pick flag does NOT count as existing usage', () => {
+    requestRepick();
+    expect(isExistingUser()).toBe(false);
+  });
+
+  it('clearRepick removes the flag', () => {
+    requestRepick();
+    clearRepick();
+    expect(isRepickRequested()).toBe(false);
+  });
+
+  it('a re-pick survives even when real data is present (the bug fix)', () => {
+    globalThis.window = { localStorage: makeLocalStorage({ 'adhd-os:tasks': '[]' }) };
+    requestRepick();
+    // existing data is present, but a re-pick was explicitly requested
+    expect(isExistingUser()).toBe(true);
+    expect(isRepickRequested()).toBe(true);
   });
 });
 

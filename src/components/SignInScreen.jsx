@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as cloud from '../lib/cloudSync';
-import { getCloudApiUrl, setCloudApiUrl, resetModeChoice } from '../lib/syncMode';
+import { getCloudApiUrl, setCloudApiUrl, requestRepick } from '../lib/syncMode';
 
 // Inline Google "G" mark. Lucide doesn't ship brand logos; this is the standard
 // 4-color mark from Google's identity guidelines, simplified to one SVG.
@@ -220,7 +220,7 @@ export default function SignInScreen({ onSignedIn }) {
 
         <button
           type="button"
-          onClick={() => { resetModeChoice(); window.location.reload(); }}
+          onClick={() => { requestRepick(); window.location.reload(); }}
           className="mt-6 w-full font-display italic text-[11px] text-ink-300 hover:text-oxblood-500 transition"
         >
           Use a different storage mode

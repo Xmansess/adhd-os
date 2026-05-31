@@ -51,6 +51,7 @@ export function setSyncMode(mode) {
 // ---------------------------------------------------------------------------
 
 const CHOSEN_KEY = 'adhd-os:sync-mode:chosen';
+const REPICK_KEY = 'adhd-os:sync-mode:repick';
 
 /** Has the user explicitly chosen a storage mode on this device?
  *  Returns true on a localStorage failure so a broken storage layer can never
@@ -68,14 +69,31 @@ export function markModeChosen() {
   try { window.localStorage?.setItem(CHOSEN_KEY, 'true'); } catch {}
 }
 
-/** Clear the choice (mode + chosen flag) so the first-run picker shows again.
- *  Used by the "use a different storage mode" escape hatch on the sign-in
- *  screen, so a fresh user who picks Cloud but then bails is not locked in. */
+/** Clear the choice (mode + chosen flag). */
 export function resetModeChoice() {
   try {
     window.localStorage?.removeItem(CHOSEN_KEY);
     window.localStorage?.removeItem(MODE_KEY);
   } catch {}
+}
+
+/** Explicitly ask to re-pick the storage mode. Clears the current choice AND
+ *  sets a one-shot flag so the picker is shown even for an existing device
+ *  (which would otherwise be auto-skipped by isExistingUser). Used by the
+ *  "use a different storage mode" escape hatch on the sign-in screen. */
+export function requestRepick() {
+  resetModeChoice();
+  try { window.localStorage?.setItem(REPICK_KEY, 'true'); } catch {}
+}
+
+/** Is a re-pick pending? When true the gate shows the picker unconditionally. */
+export function isRepickRequested() {
+  try { return window.localStorage?.getItem(REPICK_KEY) === 'true'; } catch { return false; }
+}
+
+/** Clear the re-pick flag (called once a new mode is committed). */
+export function clearRepick() {
+  try { window.localStorage?.removeItem(REPICK_KEY); } catch {}
 }
 
 /** Was ADHD OS used on this device before the first-run picker shipped?
@@ -90,7 +108,7 @@ export function isExistingUser() {
     if (!ls) return false;
     for (let i = 0; i < ls.length; i++) {
       const k = ls.key(i);
-      if (k && k.startsWith('adhd-os:') && k !== CHOSEN_KEY) return true;
+      if (k && k.startsWith('adhd-os:') && k !== CHOSEN_KEY && k !== REPICK_KEY) return true;
     }
     return false;
   } catch {

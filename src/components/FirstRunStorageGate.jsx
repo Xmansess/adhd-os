@@ -5,6 +5,8 @@ import {
   hasChosenMode,
   markModeChosen,
   isExistingUser,
+  isRepickRequested,
+  clearRepick,
 } from '../lib/syncMode';
 import * as fs from '../lib/fileStorage';
 import SyncSetupView from '../views/SyncSetupView';
@@ -28,6 +30,9 @@ export default function FirstRunStorageGate({ children }) {
   // the app. markModeChosen() in the initializer is a harmless idempotent
   // write (safe under StrictMode double-invoke).
   const [decided, setDecided] = useState(() => {
+    // An explicit "use a different storage mode" request always wins, even for
+    // an existing device that would otherwise be auto-skipped below.
+    if (isRepickRequested()) return false;
     if (hasChosenMode()) return true;
     if (isExistingUser()) {
       markModeChosen();
@@ -42,6 +47,7 @@ export default function FirstRunStorageGate({ children }) {
   const commit = (mode) => {
     setSyncMode(mode);
     markModeChosen();
+    clearRepick();
     setDecided(true);
   };
 
