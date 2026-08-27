@@ -39,8 +39,12 @@ Thumbs.db
 .env.test.local
 .env.production.local
 
-# Claude Code local permission state (user-specific, not project state)
-.claude/
+# Claude Code: share project hooks/settings, keep user-specific state local
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+.claude/settings.local.json
+.claude/skills/gstack/
 
 # OS-level junk
 *.tmp

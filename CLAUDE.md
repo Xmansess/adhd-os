@@ -109,6 +109,41 @@ hard-reference `"user"`, `"session"`, `"account"`, `"verification"` with
   Backend can move to any Linux box; Postgres is standard; everything's a
   container away from `pg_dump`-and-go.
 
+## gstack
+
+This project uses [gstack](https://github.com/garrytan/gstack) for AI-assisted
+workflows. Use `/browse` from gstack for all web browsing, and
+`~/.claude/skills/gstack/...` for gstack file paths.
+
+Planning: `/office-hours`, `/autoplan`, `/plan-ceo-review`, `/plan-eng-review`,
+`/plan-design-review`. Build and verify: `/spec`, `/review`, `/investigate`,
+`/qa`, `/cso`. Ship: `/ship`, `/land-and-deploy`, `/canary`,
+`/document-release`.
+
+**On a laptop** gstack is installed globally at `~/.claude/skills/gstack` and is
+already there.
+
+**In Claude Code on the web or the mobile app** it is not. Those sessions run in
+a fresh container that clones this repo and nothing else, so a laptop home
+directory never comes along. `.claude/hooks/session-start.sh` rebuilds it on
+every remote session start: project dependencies first (so `/ship` and `/qa` can
+run the test suite), then a shallow clone of gstack and a non-interactive
+`./setup --host claude --no-team`. The hook is a no-op on a laptop.
+
+Two limits of the phone path worth knowing:
+
+- gstack state in `~/.gstack/` (including the ADHDOS ceo-plans) is laptop-local
+  and gitignored, so remote sessions start with no memory of past plans. Commit
+  anything that needs to travel.
+- `/codex` (needs the OpenAI CLI plus a key), `/pair-agent` (ngrok) and gbrain
+  sync (Supabase credentials) stay laptop-only. `/browse` and `/qa` work
+  headless, but the headed browser and its sidebar are not visible on a phone.
+
+Do not switch gstack to its own `--team` mode here. Team mode un-vendors gstack,
+gitignores it and adds a gate that assumes every developer already installed it
+globally, which would block work in an ephemeral container rather than enable
+it.
+
 ## Deferred work / open questions
 
 - `TODOS.md` at repo root — small parked items.
